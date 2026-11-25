@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "resources": { "../target/release/fm-savelens-27-server": "fm-savelens-27-server" }
+  }
+}

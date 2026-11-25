@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FM SaveLens 27
+Comment=Explore your Football Manager 27 saves locally
+Exec=fm-savelens-27
+Icon=io.github.MSalman5230.FMSaveLens27
+Terminal=false
+Categories=Utility;
+StartupWMClass=fm-savelens-27
