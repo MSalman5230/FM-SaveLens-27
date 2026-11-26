@@ -37,7 +37,7 @@ fn rating_persistence_allows_reads_and_serializes_concurrent_writers() {
         release_tx.send(()).unwrap();
         let (settings, library) = read.unwrap();
         assert_eq!(settings.unwrap().0, 200);
-        assert_eq!(library.unwrap().1["systems"].as_array().unwrap().len(), 2);
+        assert_eq!(library.unwrap().1["systems"].as_array().unwrap().len(), 4);
         first.join().unwrap().unwrap();
     });
 

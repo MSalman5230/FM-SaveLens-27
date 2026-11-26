@@ -30,4 +30,6 @@ npm run test:reference
 npm run test:parity -- (Join-Path $env:FM_SAVELENS_27_FIXTURE_DIR 'fmlens27-test-save.fm')
 ```
 
-The real-save evidence does not establish compatibility with every FM27 build or database. The synthetic suite covers the plain archive branch in addition to Zstandard. Not every club link or optional field was independently checked. Unverified clubs are unavailable, not assumed to be free agents. Role scores still use the original FM24-derived weights.
+The real-save evidence does not establish compatibility with every FM27 build or database. The synthetic suite covers the plain archive branch in addition to Zstandard. Not every club link or optional field was independently checked. Unverified clubs are unavailable, not assumed to be free agents.
+
+The [FM27 ratings](FM27_ROLE_RATINGS.md) have their own validation. All 79 role name/phase pairs match the installed-UI reference, and both highlight tiers and all 119 role/position pairs agree across the screenshot transcriptions. The end-to-end test checks Lamine Yamal's In Possession and Out of Possession scores against the two highlight sets and verifies that legacy-only roles are not accepted by the FM27 preset.

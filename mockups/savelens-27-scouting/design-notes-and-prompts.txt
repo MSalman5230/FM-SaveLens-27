@@ -1,0 +1,90 @@
+SaveLens 27 | Scouting interface studies
+
+Ten PNG concepts built around a filterable player table, editable columns, and an independent window for the selected player's attributes. The screenshots use illustrative data.
+
+Design notes
+
+01-search-sentence.png
+Find an affordable starter. Translate a scouting brief into a few editable fields. The scout can change a single limit while keeping the rest of the search.
+
+02-requirements-and-preferences.png
+Keep strong alternatives in the pool. Separate the criteria that rule a player out from qualities that should only move them higher in the list.
+
+03-near-misses.png
+Recover a player just outside a cutoff. Show which single requirement a player missed and by how much. The shortlist can grow without silently widening the original search.
+
+04-player-benchmark.png
+Find a replacement for a known player. Use the incumbent as the reference, then show the actual numbers behind each difference.
+
+05-ready-now-room-to-grow.png
+Find a prospect who can already play. Apply a minimum current ability before ranking by potential. A large gap is easier to interpret with both ratings in view.
+
+06-two-phase-role-search.png
+Find a midfielder for both phases of play. Set each tactical role explicitly so a strong in-possession score cannot hide a weak defensive fit.
+
+07-filter-preview.png
+See what a tighter cutoff would cost. Preview the result count before applying an edit. A scout can adjust a threshold while keeping the current list and selected player in place.
+
+08-columns-for-the-decision.png
+Keep the evidence for a search in view. Bring the filtered attributes beside the player name. Show exactly which columns are pinned and which can be reordered or hidden.
+
+09-price-coverage.png
+Keep unknown prices separate. Let the scout decide whether to investigate an unpriced player while keeping confirmed budget matches easy to scan.
+
+10-resume-review.png
+Pick up a scouting session where it ended. Keep the filters, columns and review position together so the scout can continue with the next unseen player.
+
+Image generation prompts
+
+Tool: built-in image generation.
+Each original combined the shared prompt with its design direction. For images with a final edit, the edit used that original as its visual reference.
+
+Shared prompt
+Use case: ui-mockup. Generate ONE stunningly well-art-directed high-fidelity screenshot of a current-generation, data-dense desktop football scouting app, "SaveLens 27". A flat straight-on wide 16:10 desktop capture, crystal sharp legible text. This is a new design, not a skin of a legacy Windows utility. Aim for the considered typography, precision spacing and interaction clarity of a beautifully crafted contemporary professional desktop tool. Provide a strong and distinctive visual identity in the specified direction. Design in actual screen pixels. Screenful of useful players, no oversized masthead: roughly 20–26 aligned player rows, 13–17 useful columns, meaningful column order, pinned player names, crisp tabular numerals and minimal borders. Use 4–6px radii selectively, precise whitespace, accessible contrast and clearly labeled controls. No promotional hero, illustrations, photos, badges on every cell, metric cards, charts, graphs, maps, spectra, meters, heatmaps, gradient backdrops or sports wallpaper.
+
+Show the real working state after DOUBLE-CLICKING a selected player row. Exactly two independent desktop windows in the same scene, each with its own compact title bar and window controls, including a close X. The MAIN "Players" window occupies most of the scene, and includes active filters, result count and a clearly visible "Edit columns" control or menu item. Position the second, separately movable "Player details" window as specified. Never represent it as a sidebar or drawer or a dark modal overlay. Preserve readability of players and column labels behind it. One active row visibly matches the player name, club, position and numbers in the second window. Secondary window shows useful identity, CA and PA and asking price, then real Technical, Mental and Physical attribute labels and values laid out beautifully, plus scouting details. Use a discreet textual "Double-click for details" cue in the status area. Fictional believable data; ages plausible, CA <= PA (both out of 200), attributes out of 20, role-fit scores out of 100; prices in save units like 4.2M. Use plain numerical text. Screenshot only. No concept number, design-board labels, explanatory callouts or surrounding device.
+
+Search Sentence
+A polished light editorial utility, chalk-white canvas, strong near-black contemporary grotesk type, single saturated ultramarine highlight. A compact custom title bar with small two-stroke SaveLens mark. The main control is a single very readable sentence with INLINE underlined interactive words and tiny chevrons: 'Find [centre-backs] aged [18–24] with CA [135+] under [6M]'. Do not show brackets, use styled inline words. At right 'Edit columns'. Below: inline '38 players' and sort by asking price, dense list begins immediately; first headings Player / Club / Age / Pos / Ask ↑ / CA / PA / Heading / Tackling / Marking / Decisions / Pace / Role fit. Keep asks ≤6M. Selected name 'Milan Kovač', 22, DC, 4.2M, CA 139 PA 163. A shorter independent white profile window floating over lower right corner leaving main title/headers clear, with flat 3-column attributes and a compact 'Search criteria' line stating his age, CA, and ask. Unobtrusive soft shadow and ultramarine selection edge. Lovely restraint, deliberate baseline and slight hierarchy rather than full-bordered cells.
+
+Final edit
+Make a precise consistency edit on this screenshot: the asking prices are descending, so label the sort control "Ask: high to low" and make the Ask column's sort arrow point DOWN. Keep the table order, full-width clean typography, editable search sentence and profile of Milan Kovač. Simplify top app navigation to just SaveLens 27 and Players. Keep the separate windows and Edit columns. Keep the 16:10 landscape frame.
+
+Requirements & Preferences
+Deep aubergine and soft bone neutral, modern dark desktop surface and high-contrast cream data type. Main window left/middle and a narrow independent player details window offset at far right. Two compact stacked rows inside one contiguous rule area, labeled 'Required' with 'DM' and 'Ask ≤ 8M', then 'Preferred' with 'Passing ≥ 15' and 'Decisions ≥ 14'. Distinguish by solid purple rule vs a fine outline, not chunky pills. Show '+' for adding criteria within each row. Table ranks valid players by preferred criteria met: a compact text column 'Preferences' with '2 of 2', '1 of 2', '0 of 2', then the actual passing/decisions attributes, CA, PA, Ask, etc. Required criteria are met by every result. Selected player has '1 of 2', Passing 16, Decisions 13; profile echoes these exactly and labels 'Passing 16 / target 15' and 'Decisions 13 / target 14' using text. Other attributes present. Sparse violet selection accent and fine off-white hierarchy. No badge wall. One little Edit columns button.
+
+Near Misses
+Airy modern porcelain and ink with one purposeful vermilion accent for exception text, condensed Barlow for micro headings, very clear readable body type. Strong horizontal composition: compact criteria 'DC', 'Age ≤ 23', 'Pace ≥ 14', 'Ask ≤ 6M'; two plain adjacent text tabs 'Exact matches 8' and 'One rule away 17' with the second underlined. List is the dominant element, dense and opens with 'Player | Missed rule | Actual | Required | Club | Age | Pos | CA | PA | Ask | Pace | Tackling | Heading'. The missed rule column explains concrete near misses like 'Pace', 'Age', 'Ask', while actual/required columns say 13/14, 24/23 or 6.2M/6.0M. Select 'Ivo Marin', age 22, DC, asking 5.1M, pace 13, missed pace by 1; render this row right. Separate modern white floating window on the lower right, top line 'Ivo Marin', one small text note 'Pace 13 · target 14', groups of readable attributes below and role details. Do not show warnings for unrelated attributes. No distracting icons. Keep edit columns visible.
+
+Final edit
+Fine text correction to this same screenshot. The visible list contains 25 near misses. Label the two tabs just "Exact matches" and "One rule away" with NO numbers on either tab. The active tab is "One rule away". Above the table use "25 near misses", repeat only "25 near misses" at the bottom. Keep the dense table, selected Ivo Marin, the red accent, every single threshold and highlighted pace 13 versus target 14, and independent player details window. Keep wide landscape composition.
+
+Player Benchmark
+Modern midnight navy with a pale parchment secondary window and restrained cyan selection. Main dense table with an elegant, very compact baseline banner under the title toolbar: 'Compare against    Elias Holm · DM' then three inline reference figures 'CA 144', 'Passing 15', 'Tackling 14' with 'Change'. Below run one table listing alternative DMs under search controls and Edit columns, primary difference fields in plain text: Player, Club, Age, Ask, CA, Δ CA, Passing, Δ Pass, Tackling, Δ Tck, PA, Pace, Stamina. Use + and minus signs, avoid bars and arrows. Select 'Ari Lind', a 22-year-old DM at Rivermead, CA 148 (+4), Passing 16 (+1), Tackling 13 (−1). Show second fully independent warm paper-colored player window with dark title/chrome, offset at right; a small textual reference comparison at top, then crisp Technical, Mental, Physical tables. Main grid remains visible and actionable. Start rows 100px below top edge; no dashboard.
+
+Final edit
+Keep the navy benchmark screenshot and its plain data reference row, Ari Lind selected and his own floating pale window. On the main window add a clearly visible button labeled "Edit columns" immediately beside "Find player" on the LEFT, well outside the area overlapped by the popup. Replace the bottom 'Sort: CA (desc)' with a neutral '23 results'. Simplify extra top navigation to just "Players" and "Saved searches". Preserve readable dense data and the +4 CA, +1 Passing, −1 Tackling comparison against Elias Holm. Same 16:10 wide frame.
+
+Ready Now, Room to Grow
+Modern light wheat-tinted surface, forest ink, selective dark green active state, clean humanist typography, especially strong number alignment. One slim top line of extremely simple native-looking controls: 'Age ≤ 21'  'Current ability ≥ 130'  'Sort: Potential ↓'  'Edit columns'. Group the central three numeric headers using one thin overline labeled 'Ability' with 'Current', 'Potential ↓', 'Gap'. Keep these three adjacent immediately after identity. Compact 22+ player rows and club, nation, age, pos, ask, role, pace, technique, decisions. Values descending by PA. Selected 'Noah Sato', 19, MC, CA 136, PA 177, Gap +41. No projected dates, progress bars or forecasts. Separate detail window overlaps the lower right; top section repeats CA 136 / PA 177 in ordinary type with Gap +41 as a simple third field, and below are Technical, Mental, Physical sections, roles and condition. Make the top-level Independent window's title bar, border, shadow and X evident. Tight and meticulously typeset.
+
+Final edit
+Revise this image in place. The one filter must read "Current ability ≥ 125" so that all rows with 128 and 129 qualify. Keep age ≤21, PA downsort, numerical columns, dense grid, Noah Sato 19 CA 136 PA 177 Gap +41, and second independent attributes window. Remove legacy duty suffixes (A), (D) and (S) from role names. Modernize by using a completely flat, light cool ivory app surface, fine muted sage rules, deep green sans-serif titles and active row, no beige textures, gradients or bevels. Preserve readable data, Edit columns and 16:10 horizontal frame.
+
+Two-Phase Role Search
+Modern slate/navy main surface, paired muted cool blue and copper type used only for phase labels; distinct typographic grid with sturdy sans and tiny monospaced numerals. Main title line 'Players' 'Edit columns'. Two compact neighboring role selectors in a single row: 'In possession · Deep-Lying Playmaker ≥ 75' and 'Out of possession · Screening Defensive Midfielder ≥ 70'. Filter DM. The table shows names and familiar fields plus two CLEARLY LABELED adjacent numeric fit columns 'DLP /100' and 'SDM /100' and key attributes, including passing, vision, marking and decisions. Both role fit scores 70–96 unlike the 1–20 attributes. Width reserved for ~20–24 results. Independent detailed player window offset at right. Selected 'Luca Varga' DM with DLP 86 and SDM 77; popup repeats these two short rows as TEXT and follows with three groups of numerical attributes, height and condition. Design the separate window so it can be closed by its own X. No pitch, diagram, charts, stars or giant role names.
+
+Filter Preview
+Cool off-white refined contemporary desktop workspace; cobalt ink and a hint of mint on the selected line. A narrow INTEGRATED filter editing panel occupies the left 170px of the MAIN window. Labels Position, Age, Min CA, Min PA, Max ask with simple crisp fields. PA input being edited from 160 to 170; use two adjacent textual lines 'Current results    64' and 'With this change    18' above restrained 'Apply filters' and 'Cancel'. Current table is still labeled '64 players' and must include some PA values between 160 and 169. Most of main window (>75% width) a dense table with 14+ columns, Edit columns visible. The separate player window floats just outside main on the right, offset lower, and displays the currently selected player's details and grouped attributes. Contrast the plain cool-gray drawer and white table. Modern soft corners on inputs, no conventional chunky Windows 7 chrome. Clear evidence of pending vs applied state. Preview is plain counts, no plot or meter.
+
+Columns for the Decision
+Premium contemporary white-and-black instrument-like desktop UI with fine dove-gray borders and burnt orange editorial accent; compact title bar. Main Players list with 'Find player', compact 'GK', 'Reflexes ≥ 15', 'Handling ≥ 14' filters. Dense goalkeeper results with Player as pinned first column, Reflexes, Handling, Aerial reach, Positioning immediately beside it, other columns Club, Age, CA, PA, Ask, Height, Kicking, Agility. Show 'Edit columns' open as a modest attached POPOVER anchored in the upper right of main table, NOT a third OS window. Popover clearly has 'Pinned' row Player with pin, 'Shown' checklist rows Reflexes, Handling, Aerial reach, Positioning, Club, Age (with subtle drag handles), a search fields control, and 'Done'. No overdesigned badges. Separate independent profile window displayed farther right, outside this menu, includes goalkeeper attributes (Reflexes 17, Handling 15, One on ones, Kicking, etc.) and Mental/Physical attributes for selected goalkeeper 'Teo Serra'. Thoughtful type and outstanding hierarchy, active filter columns subtly identified with a hairline only.
+
+Price Coverage
+Modern monochrome financial-editorial desktop style. Warm white, near-black, dark olive active state; tiny dark top title bar, typographic table with right-aligned values and subtle horizontal rules only. Filter line 'Position: ST', 'Max ask: 5M', 'Include unknown prices [on]', plus 'Edit columns'. A single main grid with two slim, visibly distinct group bands 'Within budget · 18' and 'Price unknown · 6'. Budget rows all have numeric asks at most 5.0M; unknown-price rows contain only an em dash in Ask, never zero, never an invented price. Both groups are visible at once. Columns Player, Club, Age, Pos, CA, PA, Ask, Finishing, Comp, Off ball, Pace, Strength, IP fit. Select striker 'Marc Vela' in the lower, price unknown group. Player details is a rich but compact independent floating ivory window to right with its own title bar, X and metadata 'Asking price: Unknown', CA and PA, attribute groups and role score. Large enough to read. Sparse modern editorial geometry, no decorative financial imagery.
+
+Resume a Search
+Modern deep ink and pale blue-gray, clean native desktop character; polished compact tabs and a quiet indigo accent, carefully aligned code-free plain labels. A narrow LEFT index in the main window lists just three saved searches, e.g. 'U21 full-backs', 'Holding midfielders', 'Backup keeper'; one active. Immediate search context above the table 'U21 full-backs' with compact filters 'Age ≤ 21', 'Position: FB', 'Filters' and 'Edit columns'. A small review-state selector 'All | Unseen | Reviewed' and a compact status '12 of 36 reviewed'. Main table still dense with 20+ rows and 13+ fields. A small Reviewed column uses a text check or an em dash. Realistic FB (DL / DR) candidates aged 17–21. Selected 'Rui Almeida', DL, 20. The floating, independent modern slate/light player detail window at lower right displays real attributes, plus small 'Previous', 'Next unseen' and 'Mark reviewed' controls on a shallow footer. Distinct title bar and independent X. No cards, dashboards, progress bar or charts; the count alone conveys progress.
+
+Final edit
+Single small state-consistency correction on the original: Rui Almeida is already checked in the list, so the lower-right player window button must read "Mark unseen". Keep "Next unseen" beside it. Preserve every other control, group of attributes, the 12 of 36 reviewed count, selected player and independent Windows title bars. Wide 16:10 landscape.

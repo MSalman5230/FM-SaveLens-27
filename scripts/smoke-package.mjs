@@ -24,6 +24,14 @@ try{
   const health=await (await fetch(`${base}/api/health`)).json();assert.equal(health.app,'fm27-scout');assert.equal(health.productName,'FM SaveLens 27');
   const page=await fetch(base);assert.equal(page.status,200);assert.match(await page.text(),/SAVELENS/i);
   const settings=await (await fetch(`${base}/api/settings`)).json();assert.equal(typeof settings.folder,'string');
+  const catalog=await (await fetch(`${base}/api/roles`)).json();
+  assert.equal(catalog.gameVersion,'FM27');
+  assert.equal(catalog.roles.filter(role=>role.phase==='ip').length,40);
+  assert.equal(catalog.roles.filter(role=>role.phase==='oop').length,39);
+  const library=await (await fetch(`${base}/api/rating-systems`)).json();
+  assert.equal(library.activeSystemId,'fm27-role-highlights');
+  const hybrid=library.systems.find(system=>system.id==='fm27-fm-arena-hybrid-rating');
+  assert.equal(hybrid?.roleCount,79);
   if(process.env.FMSAVELENS_SMOKE_SAVE_DIR){
     const response=await fetch(`${base}/api/settings`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder:process.env.FMSAVELENS_SMOKE_SAVE_DIR})});
     assert.equal(response.status,200,await response.text());

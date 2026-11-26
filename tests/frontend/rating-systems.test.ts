@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
 import type { Attribute, RoleCatalog, RatingSystem, RatingSystems } from '../../web/lib/scout-api.ts';
-import { builtinSystemId, hybridSystemId, editRole, parseWeights, ratingCapacity, ratingIdentity, ratingModel, ratingModelNote, ratingParams, ratingSystemLabel, reconcileRatingView, roleWeights, sameRatingSystem, weightAttributes, weightDraft } from '../../web/lib/rating-systems.ts';
+import { builtinSystemId, fm27HybridSystemId, hybridSystemId, editRole, parseWeights, ratingCapacity, ratingIdentity, ratingModel, ratingModelNote, ratingParams, ratingSystemLabel, reconcileRatingView, roleWeights, sameRatingSystem, weightAttributes, weightDraft } from '../../web/lib/rating-systems.ts';
 import { currentValue, requestSnapshot, resourceKey } from '../../web/lib/snapshot-request.ts';
 
 const catalog = { ...JSON.parse(readFileSync(new URL('../../native/roles.json', import.meta.url), 'utf8')), systemId: builtinSystemId, systemName: 'Role Highlighted Rating', systemRevision: 1, builtIn: true } as RoleCatalog;
@@ -33,9 +33,11 @@ test('capacity excludes presets, permits edits at the limit, and blocks addition
 test('hybrid presentation uses system identity and distinguishes legacy name collisions', () => {
   assert.equal(ratingModel(builtinSystemId), 'highlighted');
   assert.equal(ratingModel(hybridSystemId), 'hybrid');
+  assert.equal(ratingModel(fm27HybridSystemId), 'hybrid');
   assert.equal(ratingModel('custom-copy'), 'custom');
   assert.match(ratingModelNote(hybridSystemId), /70%.*30%/);
   assert.match(ratingModelNote(hybridSystemId), /×1\.5.*×1\.25/);
+  assert.equal(ratingModelNote(fm27HybridSystemId), ratingModelNote(hybridSystemId));
   assert.match(ratingModelNote(builtinSystemId), /twice/);
   assert.match(ratingModelNote('custom-copy'), /saved attribute weights/);
   assert.notEqual(ratingSystemLabel({ name: 'FM-Arena Hybrid Rating', builtIn: true }),

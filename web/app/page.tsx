@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -10,9 +9,9 @@ import {
   ChevronRight,
   RefreshCw,
   X,
-  Plus,
   Database,
   LoaderCircle,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,13 +30,6 @@ import {
   ComboboxItem,
   ComboboxEmpty,
 } from "@/components/ui/combobox";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 import { Pagination, PaginationContent, PaginationItem } from "@/components/ui/pagination";
 import { api, date, size } from "@/lib/scout-api";
@@ -54,12 +46,20 @@ import { playerSearchQuery, ratingIdentity, ratingParams, reconcileRatingView, s
 import { roleLabel, selectRole } from "@/lib/role-ratings";
 import { PlayerColumnChooser } from "@/components/player-column-chooser";
 import { PlayerListTable } from "@/components/player-list-table";
+import { FilterControl, FilterToolbar } from "@/components/filter-toolbar";
+import { RoleFilterDialog } from "@/components/role-filter-dialog";
+import { PlayerWindow } from "@/components/player-window";
+import { useDesktopTitleBar, WindowControls } from "@/components/window-controls";
+import { defaultToolbar, normalizeToolbar, toolbarFields } from "@/lib/filter-toolbar";
+import { readAttributeRanges, replaceAttributeRanges } from "@/lib/attribute-filters";
+import { readRoleFilter, reconcileRoleFilter, replaceRoleFilter, type RoleRatingFilter } from "@/lib/role-filter";
+import { formatPlayerMoney } from "@/lib/player-values";
 import { PositionFilter, PositionMatching } from "@/components/position-filter";
 import { PlayerRangeFilter } from "@/components/player-range-filter";
 import { playerRanges } from "@/lib/range-filter";
 import { activeFilterCount, defaultPositionFilters, positionMatchOf, selectedPositions, selectPositions } from "@/lib/position-filter";
 import type { PositionMatch } from "@/lib/position-filter";
-import { columnStorageKey, legacyColumnStorageKey, defaultColumns, normalizeColumns, playerColumns, restoreColumnPreferences, resolveColumnSort, visibleSort } from "@/lib/player-columns";
+import { columnStorageKey, legacyColumnStorageKey, workspaceColumns, normalizeColumns, playerColumns, restoreColumnPreferences, resolveColumnSort, visibleSort } from "@/lib/player-columns";
 import { currentValue, requestSnapshot, resourceKey } from "@/lib/snapshot-request";
 import { PlayerPageCache } from "@/lib/player-page-cache";
 import type { ScopedValue } from "@/lib/snapshot-request";
@@ -81,6 +81,7 @@ function Picker({
   onChange,
   placeholder = "Any",
   disabled = false,
+  allowClear = true,
 }: {
   label: string;
   options: Option[];
@@ -88,6 +89,7 @@ function Picker({
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  allowClear?: boolean;
 }) {
   const [text, setText] = useState("");
   const selected = options.find((o) => o.value === value) ?? null;
@@ -117,7 +119,7 @@ function Picker({
         id={label.replace(/\W/g, "-").toLowerCase()}
         aria-label={label}
         placeholder={placeholder}
-        showClear={!!value}
+        showClear={allowClear && !!value}
       />
       <ComboboxContent>
         <ComboboxEmpty>No matches</ComboboxEmpty>
@@ -175,6 +177,7 @@ const defaultFilters: Record<string, string> = {
   caMax: "",
   paMin: "",
   paMax: "",
+  askingPriceMax: "",
 };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function ratingClass(v: number | null | undefined) {
@@ -188,6 +191,7 @@ function ratingClass(v: number | null | undefined) {
 }
 
 export default function Home() {
+  const titleBar = useDesktopTitleBar();
   const updates = useUpdates();
   const [cacheLifecycle] = useState(() => new CacheLifecycle());
   const cacheApi = cacheLifecycle.request;
@@ -204,11 +208,15 @@ export default function Home() {
   const refreshRoleCatalog = useCallback(async () => {
     applyRoleCatalog(await api<RoleCatalog>('/roles'));
   }, [applyRoleCatalog]);
-  const [columnIds, setColumnIds] = useState<string[]>(defaultColumns);
-  const availableColumns = useMemo(() => playerColumns(roleCatalog?.roles ?? []), [roleCatalog]);
+  const [columnIds, setColumnIds] = useState<string[]>(workspaceColumns);
+  const [toolbarIds, setToolbarIds] = useState<string[]>(defaultToolbar);
+  const layoutWrite = useRef(Promise.resolve());
+  const availableColumns = useMemo(() => playerColumns(roleCatalog?.roles ?? [], attributes), [roleCatalog, attributes]);
   const displayedColumns = useMemo(() => columnIds.flatMap(id => availableColumns.filter(column => column.id === id)), [columnIds, availableColumns]);
   const displayedRoleIds = useMemo(() => displayedColumns.flatMap(column => column.roleId ? [column.roleId] : []).sort(), [displayedColumns]);
+  const displayedAttributeKeys = useMemo(() => displayedColumns.flatMap(column => column.attributeKey ? [column.attributeKey] : []), [displayedColumns]);
   const displayBestRole = columnIds.includes('bestRoleRating');
+  const displayPhaseFits = columnIds.includes('ipFit') || columnIds.includes('oopFit');
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [job, setJob] = useState<Job | null>(null),
     [starting, setStarting] = useState(false);
@@ -219,16 +227,27 @@ export default function Home() {
     [folderDraft, setFolderDraft] = useState(""),
     [folderError, setFolderError] = useState(""),
     [savingFolder, setSavingFolder] = useState(false);
-  const [filters, setFilters] = useState(defaultFilters),
-    [sort, setSort] = useState("pa"),
+  const [view, setView] = useState<"players" | "shortlist">("players");
+  const [playerFilters, setPlayerFilters] = useState(defaultFilters);
+  const [savedFilters, setSavedFilters] = useState(defaultFilters);
+  const filters = view === "players" ? playerFilters : savedFilters;
+  const attributeRanges = useMemo(() => readAttributeRanges(filters, attributes), [filters, attributes]);
+  const roleFilter = useMemo(() => readRoleFilter(filters, roleCatalog?.roles ?? []), [filters, roleCatalog]);
+  const setFilters = view === "players" ? setPlayerFilters : setSavedFilters;
+  const [sort, setSort] = useState("pa"),
     [direction, setDirection] = useState("desc"),
     [page, setPage] = useState(1),
     [limit, setLimit] = useState("50");
   const [searchResponse, setSearchResponse] = useState<ScopedValue<Results> | null>(null),
     [spinnerKey, setSpinnerKey] = useState<string | null>(null),
     [searchError, setSearchError] = useState("");
-  const [attributeKey, setAttributeKey] = useState(""),
-    [attributeMin, setAttributeMin] = useState("15");
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
+  const [shortlist, setShortlist] = useState<ScopedValue<number[]> | null>(null);
+  const [shortlistVersion, setShortlistVersion] = useState(0);
+  const [shortlistError, setShortlistError] = useState("");
+  const [shortlistRetry, setShortlistRetry] = useState(0);
+  const [shortlistBusy, setShortlistBusy] = useState(false);
+  const shortlistWrite = useRef(false);
   const [detailId, setDetailId] = useState<number | null>(null),
     [detailResponse, setDetailResponse] = useState<ScopedValue<Detail> | null>(null),
     [detailError, setDetailError] = useState("");
@@ -244,7 +263,11 @@ export default function Home() {
   const previousFilters = useRef(filters);
   const detailKey = resourceKey(snapshotId, `${detailId}:${systemKey}`);
   const detail = currentValue(detailResponse, detailKey);
+  const shortlistKey = resourceKey(snapshotId, "shortlist");
+  const shortlistUids = currentValue(shortlist, shortlistKey);
+  const shortlisted = useMemo(() => new Set(shortlistUids ?? []), [shortlistUids]);
   const chosen = saves.find((s) => s.id === selected);
+  const activeSaveName = snapshot?.sourceName.replace(/\.fm$/i, "");
   const applySaves = useCallback((files: SaveFile[], preferSnapshot?: string) => {
     setSaves(files);
     setSelected((old) =>
@@ -264,16 +287,20 @@ export default function Home() {
     const meta = await cacheApi<Snapshot>("/snapshots/" + id);
     setSnapshot(meta);
     setDetailId(null);
+    setHighlightedId(null);
+    setView("players");
+    setShortlistError("");
     setPage(1);
   }, [cacheApi]);
   useEffect(() => {
     let live = true;
     void (async () => {
       try {
-        const [settings, catalog, roles] = await Promise.all([
+        const [settings, catalog, roles, layout] = await Promise.all([
           cacheApi<{ folder: string; lastSnapshot?: string; activeJob: Job | null; cacheRevision: string }>("/settings"),
           api<{ attributes: Attribute[]; positions: string[] }>("/attributes"),
           api<RoleCatalog>("/roles"),
+          api<{ filters?: string[]; columns?: string[] }>("/layout").catch(() => null),
         ]);
         if (!live) return;
         cacheLifecycle.observe(settings.cacheRevision);
@@ -285,15 +312,20 @@ export default function Home() {
         setAttributes(catalog.attributes);
         setPositions(catalog.positions);
         setRoleCatalog(roles);
+        const columns = playerColumns(roles.roles, catalog.attributes);
+        let restored = workspaceColumns;
         try {
-          const restored = restoreColumnPreferences(window.localStorage.getItem(columnStorageKey), window.localStorage.getItem(legacyColumnStorageKey), playerColumns(roles.roles));
-          const nextSort = resolveColumnSort(restored, 'pa', 'desc', '');
-          setColumnIds(restored);
-          setSort(nextSort.sort);
-          setDirection(nextSort.direction);
-          setPage(1);
+          const current = window.localStorage.getItem(columnStorageKey);
+          const legacy = window.localStorage.getItem(legacyColumnStorageKey);
+          if (current || legacy) restored = restoreColumnPreferences(current, legacy, columns);
         }
         catch { /* The default view works when device storage is unavailable. */ }
+        if (layout?.columns) restored = normalizeColumns(layout.columns, columns);
+        const nextSort = resolveColumnSort(restored, 'pa', 'desc', '');
+        setColumnIds(restored);
+        setSort(nextSort.sort);
+        setDirection(nextSort.direction);
+        setToolbarIds(normalizeToolbar(layout?.filters));
         setJob(settings.activeJob);
         await refresh(settings.lastSnapshot);
         if (settings.lastSnapshot) await loadSnapshot(settings.lastSnapshot);
@@ -349,18 +381,16 @@ export default function Home() {
   const [viewSystemKey, setViewSystemKey] = useState('');
   if (roleCatalog && viewSystemKey !== systemKey) {
     setViewSystemKey(systemKey);
-    const next = reconcileRatingView(roleCatalog, filters, columnIds, sort, direction);
+    const next = reconcileRatingView(roleCatalog, filters, columnIds, sort, direction, attributes);
     setFilters(next.filters);
+    const other = view === "players" ? setSavedFilters : setPlayerFilters;
+    other(previous => reconcileRoleFilter(previous, roleCatalog.roles));
     setColumnIds(next.columnIds);
     setSort(next.sort);
     setDirection(next.direction);
     setDetailRole(previous => roleCatalog.roles.some(role => role.id === previous) ? previous : '');
     setPage(1);
   }
-  useEffect(() => {
-    if (initializing) return;
-    try { window.localStorage.setItem(columnStorageKey, JSON.stringify(columnIds)); } catch { /* Device preferences are optional. */ }
-  }, [columnIds, initializing]);
   // Another local window may change the workspace's active system.
   useEffect(() => {
     if (settingsOpen) return; // The open editor refreshes the library and publishes its catalog.
@@ -376,7 +406,9 @@ export default function Home() {
     window.addEventListener('focus', refresh);
     return () => { controller?.abort(); window.removeEventListener('focus', refresh); };
   }, [applyRoleCatalog, settingsOpen]);
-  const query = useMemo(() => playerSearchQuery(filters, sort, direction, page, limit, displayedRoleIds, displayBestRole, roleCatalog), [filters, sort, direction, page, limit, displayedRoleIds, displayBestRole, roleCatalog]);
+  const query = useMemo(() => playerSearchQuery(filters, sort, direction, page, limit, displayedRoleIds, displayBestRole, roleCatalog, displayedAttributeKeys, displayPhaseFits)
+    + (view === "shortlist" ? `&shortlist=1&shortlistVersion=${shortlistVersion}` : ""),
+    [filters, sort, direction, page, limit, displayedRoleIds, displayBestRole, roleCatalog, displayedAttributeKeys, displayPhaseFits, view, shortlistVersion]);
   const searchKey = resourceKey(snapshotId, query);
   const result = pageCache.peek(query) ?? currentValue(searchResponse, searchKey);
   const searching = Boolean(snapshotId && roleCatalog && !result && !searchError);
@@ -387,7 +419,8 @@ export default function Home() {
     pageCache.clear();
     setSnapshot(null); setDetailId(null); setDetailResponse(null); setDetailRole('');
     setSearchResponse(null); setSpinnerKey(null); setSearchError(''); setDetailError('');
-    setJob(null); setStarting(false); setFilters({ ...defaultFilters }); setPage(1);
+    setJob(null); setStarting(false); setPlayerFilters(defaultFilters); setSavedFilters(defaultFilters); setPage(1);
+    setView("players"); setHighlightedId(null);
     const nextSort = resolveColumnSort(columnIds, 'pa', 'desc', '');
     setSort(nextSort.sort); setDirection(nextSort.direction);
     setError(''); setNotice('Cache cleared. Read a save to load it again.');
@@ -397,6 +430,14 @@ export default function Home() {
   const observeCacheRevision = useCallback((revision: string) => {
     if (cacheLifecycle.observe(revision)) unloadCache();
   }, [cacheLifecycle, unloadCache]);
+  useEffect(() => {
+    if (!snapshotId || clearingCache) return;
+    return requestSnapshot<{ uids: number[] }>({
+      path: `/snapshots/${snapshotId}/shortlist`, request: cacheApi,
+      onValue: value => { setShortlist({ key: shortlistKey, value: value.uids }); setShortlistError(""); },
+      onError: e => { if (!isCacheAbort(e)) setShortlistError(errorText(e)); },
+    });
+  }, [snapshotId, shortlistKey, cacheApi, clearingCache, shortlistRetry]);
   // Remote request state must reset whenever a new search starts.
   // oxlint-disable-next-line react/react-compiler
   useEffect(() => {
@@ -453,23 +494,73 @@ export default function Home() {
     });
   }, [detailId, snapshotId, detailKey, systemQuery, roleCatalog, refreshRoleCatalog, cacheApi, clearingCache, observeCacheRevision]);
   function openPlayer(id: number, roleId?: string) {
+    setHighlightedId(id);
     setDetailRole(roleId ?? (sort.startsWith('role:') ? sort.slice(5) : filters.role));
     setDetailId(id);
   }
   function saveColumns(ids: string[]) {
     const next = normalizeColumns(ids, availableColumns);
     setColumnIds(next);
+    saveLayout("columns", next);
     return next;
+  }
+  function saveLayout(kind: "filters" | "columns", ids: string[]) {
+    layoutWrite.current = layoutWrite.current.then(async () => {
+      try { await api(`/layout/${kind}`, { method: "PUT", body: JSON.stringify({ ids }) }); }
+      catch (e) { setError(`Could not save your ${kind} layout. ${errorText(e)}`); }
+    });
+  }
+  function changeToolbar(ids: string[]) {
+    const next = normalizeToolbar(ids);
+    const removed = toolbarFields.filter(field => toolbarIds.includes(field.id) && !next.includes(field.id));
+    function clearHidden(current: Record<string, string>) {
+      return removed.reduce((copy, field) => {
+        for (const key of field.keys) copy[key] = defaultFilters[key] ?? "";
+        return copy;
+      }, { ...current });
+    }
+    if (removed.length) {
+      setPlayerFilters(clearHidden);
+      setSavedFilters(clearHidden);
+      setPage(1);
+      if (removed.some(field => field.id === "role") && sort === "roleRating") {
+        const nextSort = resolveColumnSort(columnIds, "pa", "desc", "");
+        setSort(nextSort.sort); setDirection(nextSort.direction);
+      }
+    }
+    setToolbarIds(next);
+    saveLayout("filters", next);
+  }
+  async function toggleShortlist(uid: number) {
+    if (!snapshotId || !shortlistUids || shortlistWrite.current) return;
+    shortlistWrite.current = true;
+    setShortlistBusy(true);
+    setShortlistError("");
+    try {
+      const next = await cacheApi<{ uids: number[] }>(`/snapshots/${snapshotId}/shortlist/${uid}`, {
+        method: shortlisted.has(uid) ? "DELETE" : "PUT",
+      });
+      setShortlist(current => current?.key === shortlistKey ? { key: shortlistKey, value: next.uids } : current);
+      setShortlistVersion(version => version + 1);
+      if (view === "shortlist") setPage(1);
+    } catch (e) {
+      if (!isCacheAbort(e)) setShortlistError(errorText(e));
+    } finally {
+      shortlistWrite.current = false;
+      setShortlistBusy(false);
+    }
   }
   function changeColumns(ids: string[]) {
     const next = saveColumns(ids);
     const nextSort = resolveColumnSort(next, sort, direction, filters.role);
     if (nextSort.sort !== sort) { setSort(nextSort.sort); setDirection(nextSort.direction); setPage(1); }
   }
-  function changeRole(role: string) {
-    const nextColumns = role ? saveColumns([...columnIds, `role:${role}`]) : columnIds;
-    const next = selectRole(filters, sort, direction, role);
-    const nextSort = resolveColumnSort(nextColumns, next.sort, next.direction, role);
+  function applyRoleFilter(rule: RoleRatingFilter) {
+    const nextFilters = replaceRoleFilter(filters, rule);
+    const missingColumns = Object.keys(rule.minimums).map(id => `role:${id}`).filter(id => !columnIds.includes(id));
+    const nextColumns = missingColumns.length ? saveColumns([...columnIds, ...missingColumns]) : columnIds;
+    const next = selectRole(nextFilters, sort, direction, nextFilters.role);
+    const nextSort = resolveColumnSort(nextColumns, next.sort, next.direction, nextFilters.role);
     setFilters(next.filters);
     setSort(nextSort.sort);
     setDirection(nextSort.direction);
@@ -549,7 +640,13 @@ export default function Home() {
       setDetailId(null);
       setSearchResponse(null);
       setJob(null);
-      clearFilters();
+      setPlayerFilters(defaultFilters);
+      setSavedFilters(defaultFilters);
+      setView("players");
+      setHighlightedId(null);
+      setPage(1);
+      const nextSort = resolveColumnSort(columnIds, sort, direction, "");
+      setSort(nextSort.sort); setDirection(nextSort.direction);
       await refresh();
       setSettingsOpen(false);
       setError("");
@@ -571,28 +668,78 @@ export default function Home() {
     () => (snapshot?.nations ?? []).map((c) => ({ value: String(c.id), label: c.name })),
     [snapshot?.nations],
   );
-  const attrOptions = useMemo(
-    () =>
-      attributes
-        .map((a) => ({ value: a.key, label: a.label }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [attributes],
-  );
   const saveOptions = useMemo(
     () =>
       saves.map((s) => ({
         value: s.id,
-        label: s.name,
+        label: s.name.replace(/\.fm$/i, ""),
         description: `${size(s.size)} · ${date(s.modified)} · ${s.cached ? "Cached" : "Not imported"}`,
       })),
     [saves],
   );
-  const attrFilters = Object.entries(filters).filter(([k, v]) => k.startsWith("attr_") && v);
-  const roleOptions = useMemo(() => (roleCatalog?.roles ?? [])
-    .map(role => ({ value: role.id, label: roleLabel(role), description: role.group }))
-    .sort((a, b) => a.label.localeCompare(b.label)), [roleCatalog]);
   const selectedRole = roleCatalog?.roles.find(role => role.id === filters.role);
   const activeFilters = activeFilterCount(filters);
+  const filtersDisabled = !snapshot || initializing || clearingCache;
+  function switchView(next: "players" | "shortlist") {
+    if (view === next) return;
+    const nextFilters = next === "players" ? playerFilters : savedFilters;
+    const nextSort = resolveColumnSort(columnIds, sort, direction, nextFilters.role);
+    setSort(nextSort.sort); setDirection(nextSort.direction);
+    setView(next); setPage(1); setDetailId(null); setHighlightedId(null);
+  }
+  function roleRatingFilter(dedicated: boolean) {
+    return <RoleFilterDialog roles={roleCatalog?.roles ?? []} value={roleFilter} onApply={applyRoleFilter}
+      disabled={filtersDisabled || !roleCatalog} label={dedicated ? undefined : "Role rating"} compact={!dedicated} />;
+  }
+  function filterControl(field: typeof toolbarFields[number]) {
+    const { id, label } = field;
+    if (id === "role") return roleRatingFilter(false);
+    let value = filters[id] || "Any";
+    let control;
+    const range = playerRanges.find(range => range.key === id);
+    if (range) {
+      const min = filters[id + "Min"], max = filters[id + "Max"];
+      value = min && max ? `${min}–${max}` : min ? `≥ ${min}` : max ? `≤ ${max}` : "Any";
+      control = <PlayerRangeFilter label={range.label} max={range.max} disabled={!snapshot} value={[min, max]}
+        onChange={([lower, upper]) => {
+          setFilters(current => ({ ...current, [id + "Min"]: lower, [id + "Max"]: upper }));
+          setPage(1);
+        }} />;
+    } else if (id === "position") {
+      const chosen = selectedPositions(filters.position);
+      const match = positionMatchOf(filters.positionMatch);
+      value = chosen.map(position => positions[Number(position)]).join(match === "or" ? " / " : ", ") || "Any";
+      control = <>
+        <PositionFilter positions={positions} value={chosen} match={match} disabled={!snapshot} onChange={changePositions} />
+        <PositionMatching value={chosen} match={match} disabled={!snapshot} onChange={changePositions} />
+        <p className="muted">Positions require 15+ familiarity.</p>
+      </>;
+    } else if (id === "club" || id === "nation") {
+      const options = id === "club" ? clubOptions : nationOptions;
+      value = options.find(option => option.value === filters[id])?.label || "Any";
+      control = <Picker label={label} options={options} value={filters[id]} onChange={next => updateFilter(id, next)} />;
+    } else if (id === "q") {
+      control = <Input aria-label={label} maxLength={200} value={filters.q} onChange={event => updateFilter(id, event.target.value)} placeholder="Find a player…" />;
+    } else {
+      const raw = filters[id] ?? "";
+      value = raw ? `≤ ${formatPlayerMoney(Number(raw)).text}` : "Any";
+      control = <label className="toolbar-field-label" htmlFor="asking-price-maximum">
+        Maximum price in save units
+        <Input id="asking-price-maximum" type="number" min={0} max={Number.MAX_SAFE_INTEGER} step={1} placeholder="Any"
+          value={raw} onChange={event => {
+            const text = event.target.value, number = Number(text);
+            if (!text || (Number.isSafeInteger(number) && number >= 0)) updateFilter(id, text);
+          }} />
+      </label>;
+    }
+    return <FilterControl label={label} value={value} disabled={filtersDisabled}>{control}
+      {field.keys.some(key => key !== "positionMatch" && filters[key]) && <Button variant="ghost" size="sm"
+        onClick={() => {
+          setFilters(current => ({ ...current, ...Object.fromEntries(field.keys.map(key => [key, defaultFilters[key] ?? ""])) }));
+          setPage(1);
+        }}>Clear {label.toLowerCase()}</Button>}
+    </FilterControl>;
+  }
   function changeSort(key: string) {
     setSort(key);
     setDirection(
@@ -621,7 +768,7 @@ export default function Home() {
         modelContext?: { registerTool: (t: Tool, options:{signal:AbortSignal}) => void|Promise<void> };
       }
     ).modelContext;
-    if (!context || !snapshotId || !roleCatalog || clearingCache) return;
+    if (!context || !snapshotId || !roleCatalog || clearingCache || view !== "players") return;
     const lifecycle=new AbortController();
     const register=(tool:Tool)=>{try{void Promise.resolve(context.registerTool(tool,{signal:lifecycle.signal})).catch(e=>console.warn('Browser tool registration failed',e));}catch(e){console.warn('Browser tool registration failed',e);}};
     register({
@@ -644,10 +791,10 @@ export default function Home() {
           throw new Error("Potential must be 1–200.");
         const nextFilters = { ...defaultFilters, q, paMin: String(pa) };
         const nextSort = resolveColumnSort(columnIds, 'pa', 'desc', '');
-        const nextQuery = playerSearchQuery(nextFilters, nextSort.sort, nextSort.direction, 1, '50', displayedRoleIds, displayBestRole, roleCatalog);
+        const nextQuery = playerSearchQuery(nextFilters, nextSort.sort, nextSort.direction, 1, '50', displayedRoleIds, displayBestRole, roleCatalog, displayedAttributeKeys, displayPhaseFits);
         const found = await pageCache.load(nextQuery, cacheApi<Results>);
         if (lifecycle.signal.aborted) throw new Error('The active save or view changed.');
-        flushSync(()=>{setFilters(nextFilters);setSort(nextSort.sort);setDirection(nextSort.direction);setPage(1);setLimit('50');setSearchResponse({key:resourceKey(snapshotId,nextQuery),value:found});});
+        flushSync(()=>{setPlayerFilters(nextFilters);setToolbarIds(previous => [...new Set([...previous, ...(q ? ["q"] : []), "pa"])]);setSort(nextSort.sort);setDirection(nextSort.direction);setPage(1);setLimit('50');setSearchResponse({key:resourceKey(snapshotId,nextQuery),value:found});});
         return found;
       },
     });
@@ -666,99 +813,55 @@ export default function Home() {
         if (!Number.isInteger(id) || id < 0) throw new Error("Invalid player ID.");
         const p = await cacheApi<Detail>(`/snapshots/${snapshotId}/players/${id}`);
         if (lifecycle.signal.aborted) throw new Error('The active save changed.');
-        flushSync(()=>{setDetailRole('');setDetailId(p.id);});
+        flushSync(()=>{setDetailRole('');setDetailId(p.id);setHighlightedId(p.id);});
         return {id:p.id,name:p.name,status:'opened'};
       },
     });
     return () => {
       lifecycle.abort();
     };
-  }, [snapshotId, displayedRoleIds, columnIds, displayBestRole, roleCatalog, pageCache, cacheApi, clearingCache]);
+  }, [snapshotId, displayedRoleIds, displayedAttributeKeys, columnIds, displayBestRole, displayPhaseFits, roleCatalog, pageCache, cacheApi, clearingCache, view]);
 
   return (
     <main className="scout-app">
-      <header className="masthead">
-        <div className="brand">
-          <Image className="brand-icon" src="/icons/app-128.png" alt="" width={40} height={40} />
-          <strong>
-            FM<span>SAVELENS</span>
-          </strong>
-          <b>24</b>
+      <header className="workspace-header" data-desktop={titleBar ? "" : undefined} data-tauri-drag-region={titleBar ? "deep" : undefined}>
+        <div className="workspace-brand">
+          <span className="workspace-mark" aria-hidden="true" />
+          <span>SaveLens 27</span>
         </div>
-        <div className="header-actions">
-          <AppActions updates={updates} />
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setFolderDraft(folder);
-              setFolderError("");
-              setSettingsOpen(true);
-            }}
-          >
-            <Settings2 size={16} />
-            Settings
+        <div className="workspace-save">
+          <FolderOpen size={17} aria-hidden="true" />
+          <Picker label="Save game" options={saveOptions} value={selected} onChange={setSelected}
+            placeholder={initializing ? "Finding saves…" : "Choose a save"} disabled={running || starting || clearingCache} allowClear={false} />
+        </div>
+        {chosen && (chosen.snapshotId !== snapshotId || snapshot?.stale) && (
+          <Button size="sm" disabled={running || starting || clearingCache} onClick={() => void importSave()}>
+            {starting ? <LoaderCircle className="spin" size={15} /> : <Database size={15} />}
+            {chosen.cached ? "Open save" : "Read save"}
           </Button>
+        )}
+        <nav className="workspace-tabs" aria-label="Workspace">
+          <Button size="sm" type="button" variant={view === "players" ? "default" : "secondary"}
+            aria-current={view === "players" ? "page" : undefined} onClick={() => switchView("players")}>Players</Button>
+          <Button size="sm" type="button" variant={view === "shortlist" ? "default" : "secondary"} disabled={!snapshot}
+            aria-current={view === "shortlist" ? "page" : undefined} onClick={() => switchView("shortlist")}>
+            Shortlist {shortlistUids && <span className="shortlist-count">{shortlistUids.length.toLocaleString()}</span>}
+          </Button>
+        </nav>
+        {titleBar && <div className="window-drag-space" aria-hidden="true" />}
+        <div className="header-actions">
+          <Button variant="ghost" size="icon-sm" aria-label="Refresh saves" disabled={running || starting || clearingCache}
+            onClick={() => { setError(""); void refresh().catch(e => setError(errorText(e))); }}>
+            <RefreshCw size={16} />
+          </Button>
+          <AppActions updates={updates} />
+          <Button variant="outline" size="sm" onClick={() => {
+            setFolderDraft(folder); setFolderError(""); setSettingsOpen(true);
+          }} aria-label="Settings" title="Settings"><Settings2 size={16} /> <span>Settings</span></Button>
         </div>
+        {titleBar && <WindowControls titleBar={titleBar} onError={setError} />}
       </header>
       <UpdateBanner updates={updates} />
-      <section className="workspace-heading">
-        <div>
-          <div className="eyebrow">FOOTBALL MANAGER 27</div>
-          <h1>Find your next difference-maker.</h1>
-        </div>
-        {snapshot && (
-          <div className="save-date">
-            <span className="eyebrow">IN-GAME DATE</span>
-            <strong>{date(snapshot.gameDate)}</strong>
-          </div>
-        )}
-      </section>
-      <section className="save-bar" aria-label="Save library">
-        <FolderOpen size={23} />
-        <div className="save-choice">
-          <label className="muted" htmlFor="save-game">
-            Save game
-          </label>
-          <Picker
-            label="Save game"
-            options={saveOptions}
-            value={selected}
-            onChange={setSelected}
-            placeholder={initializing ? "Finding saves…" : "Choose a save"}
-            disabled={running}
-          />
-        </div>
-        <div className="file-meta">
-          {chosen ? (
-            <>
-              <strong>
-                {size(chosen.size)} <span>·</span> {date(chosen.modified)}
-              </strong>
-              <span className={chosen.cached ? "cached" : "muted"}>
-                {chosen.cached ? "Cached · ready to open" : "Not imported"}
-              </span>
-            </>
-          ) : (
-            <span className="muted">{saves.length ? "Choose a save file" : "No saves found"}</span>
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Refresh saves"
-          disabled={running}
-          onClick={() => {
-            setError("");
-            void refresh().catch((e) => setError(errorText(e)));
-          }}
-        >
-          <RefreshCw size={17} />
-        </Button>
-        <Button disabled={!chosen || running || starting || clearingCache} onClick={() => void importSave()}>
-          {starting ? <LoaderCircle className="spin" size={16} /> : <Database size={16} />}{" "}
-          {chosen?.cached ? "Open save" : "Read save"}
-        </Button>
-      </section>
       {running && job && (
         <section className="import-progress">
           <Progress value={job.progress}>
@@ -794,161 +897,31 @@ export default function Home() {
           {w}
         </div>
       ))}
-      <section className="search-layout">
-        <div className="filters">
-          <fieldset className="primary-filters" aria-label="Player filters" disabled={!snapshot}>
-            <label htmlFor="player-query">
-              Name or player ID
-              <div className="search-input">
-                <Search size={15} />
-                <Input
-                  id="player-query"
-                  aria-label="Name or player ID"
-                  value={filters.q}
-                  maxLength={200}
-                  onChange={(e) => updateFilter("q", e.target.value)}
-                  placeholder="Find a player…"
-                />
-              </div>
-            </label>
-            <div className="filter-field">
-              <label htmlFor="club">Club</label>
-              <Picker
-                label="Club"
-                options={clubOptions}
-                value={filters.club}
-                onChange={(v) => updateFilter("club", v)}
-                placeholder="All clubs"
-                disabled={!snapshot}
-              />
-            </div>
-            <div className="filter-field">
-              <label htmlFor="nationality">Nationality</label>
-              <Picker
-                label="Nationality"
-                options={nationOptions}
-                value={filters.nation}
-                onChange={(v) => updateFilter("nation", v)}
-                placeholder="All nationalities"
-                disabled={!snapshot}
-              />
-            </div>
-            <fieldset className="position-filter-group" aria-label="Position filters">
-              <PositionFilter positions={positions} value={selectedPositions(filters.position)}
-                match={positionMatchOf(filters.positionMatch)} disabled={!snapshot}
-                onChange={changePositions} />
-              <PositionMatching value={selectedPositions(filters.position)}
-                match={positionMatchOf(filters.positionMatch)} disabled={!snapshot}
-                onChange={changePositions} />
-            </fieldset>
-            <fieldset className="role-filter-group" aria-label="Role and rating filters">
-              <div className="filter-field">
-                <label htmlFor="role-and-duty">Role and duty</label>
-                <Picker label="Role and duty" options={roleOptions} value={filters.role}
-                  onChange={changeRole} placeholder="Choose a role" disabled={!snapshot || !roleCatalog} />
-              </div>
-              <div className="filter-field">
-                <label htmlFor="role-minimum">Minimum role rating / 100</label>
-                <Input id="role-minimum" type="number" min={0} max={100} step="0.1"
-                  placeholder="Any rating" value={filters.roleMin} disabled={!filters.role}
-                  onChange={e => updateFilter("roleMin", e.target.value)} />
-              </div>
-            </fieldset>
-            <div className="filter-actions">
-              <Button variant="ghost" size="sm" onClick={clearFilters} disabled={!activeFilters}>Reset</Button>
-            </div>
-          </fieldset>
-          <fieldset className="advanced-filters" aria-label="Additional player filters" disabled={!snapshot}>
-            {playerRanges.map(({ key, label, max }) => (
-              <PlayerRangeFilter key={key} label={label} max={max} disabled={!snapshot}
-                value={[filters[key + "Min"], filters[key + "Max"]]}
-                onChange={([min, upper]) => {
-                  setFilters(current => ({ ...current, [key + "Min"]: min, [key + "Max"]: upper }));
-                  setPage(1);
-                }} />
-            ))}
-            <div className="attribute-filter">
-              <div className="section-heading">MINIMUM ATTRIBUTES</div>
-              <Picker
-                label="Attribute to filter"
-                options={attrOptions}
-                value={attributeKey}
-                onChange={setAttributeKey}
-                placeholder="Choose an attribute"
-                disabled={!snapshot}
-              />
-              <div className="attribute-add">
-                <Input
-                  aria-label="Minimum attribute rating"
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={attributeMin}
-                  onChange={(e) => setAttributeMin(e.target.value)}
-                />
-                <span className="muted">/ 20</span>
-                <Button
-                  variant="secondary"
-                  aria-label="Add attribute filter"
-                  disabled={
-                    !attributeKey ||
-                    !Number.isInteger(Number(attributeMin)) ||
-                    Number(attributeMin) < 1 ||
-                    Number(attributeMin) > 20
-                  }
-                  onClick={() => {
-                    updateFilter("attr_" + attributeKey, attributeMin);
-                    setAttributeKey("");
-                  }}
-                >
-                  <Plus size={15} />
-                  Add
-                </Button>
-              </div>
-              <div className="attribute-chips">{attrFilters.map(([key, value]) => (
-                <div className="filter-chip" key={key}>
-                  <span>
-                    {attributes.find((a) => a.key === key.slice(5))?.label}{" "}
-                    <strong>≥ {value}</strong>
-                  </span>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={`Remove ${attributes.find((a) => a.key === key.slice(5))?.label} filter`}
-                    onClick={() => updateFilter(key, "")}
-                  >
-                    <X size={13} />
-                  </Button>
-                </div>
-              ))}</div>
-            </div>
-          </fieldset>
-          <p className="filter-note">
-              Positions require 15+ familiarity. Attributes: 1–20 · Role ratings: / 100. Manual age and ability entries can exceed the slider ranges.
-          </p>
-        </div>
-        <div className="results">
+      <FilterToolbar visible={toolbarIds} onChange={changeToolbar} renderField={filterControl}
+        roleFilter={roleRatingFilter(true)} active={activeFilters} onReset={clearFilters} disabled={filtersDisabled}
+        attributes={attributes} ranges={attributeRanges} onApplyRanges={ranges => {
+          setFilters(current => replaceAttributeRanges(current, ranges));
+          setPage(1);
+        }} />
+      {shortlistError && <div className="message error" role="alert">
+        {shortlistError}
+        <Button size="sm" variant="outline" disabled={shortlistBusy} onClick={() => setShortlistRetry(value => value + 1)}>
+          Refresh shortlist
+        </Button>
+      </div>}
+      <section className="workspace-results results">
           <div className="results-heading">
-            <div>
-              <h2>
-                Players {result && <span className="count">{result.total.toLocaleString()}</span>}
-              </h2>
-              <p className="muted">
-                {snapshot
-                  ? `${snapshot.sourceName} · ${snapshot.playerCount.toLocaleString()} players indexed`
-                  : "Choose a save to explore its player database"}
-              </p>
-              {roleCatalog && <p className="selected-role-caption">{selectedRole ? `${roleLabel(selectedRole)} · ` : ''}{roleCatalog.systemName} · / 100</p>}
+            <div className="table-heading">
+              <h1>{view === "shortlist" ? "Shortlist" : "Players"} {result && <span>({result.total.toLocaleString()})</span>}</h1>
+              {view === "shortlist" && activeSaveName && <span className="muted">{activeSaveName}</span>}
+              {snapshot && <span className="table-hint">Double-click for details</span>}
+              {selectedRole && <span className="table-hint">{roleLabel(selectedRole)} / 100</span>}
             </div>
             <div className="results-tools">
-              <PlayerColumnChooser columns={availableColumns} selected={columnIds} onChange={changeColumns} disabled={!roleCatalog} />
-              <output className="search-status">
-              {showSearchSpinner && (
-                <>
-                  <LoaderCircle className="spin" size={14} /> {searchMessage}
-                </>
-              )}
+              <output className="search-status" aria-live="polite">
+                {showSearchSpinner && <><LoaderCircle className="spin" size={14} /> {searchMessage}</>}
               </output>
+              <PlayerColumnChooser columns={availableColumns} selected={columnIds} onChange={changeColumns} disabled={!roleCatalog} />
             </div>
           </div>
           {searchError ? (
@@ -960,7 +933,9 @@ export default function Home() {
               <div className="player-table" aria-busy={searching}>
                 <PlayerListTable players={result?.players ?? []} columns={displayedColumns}
                   roles={roleCatalog?.roles ?? []}
-                  sort={visibleSort(sort, filters.role)} direction={direction} onSort={changeSort} onOpen={openPlayer} />
+                  sort={visibleSort(sort, filters.role)} direction={direction} onSort={changeSort} onOpen={openPlayer}
+                  selected={highlightedId} onSelect={setHighlightedId} shortlisted={shortlisted}
+                  onShortlist={uid => void toggleShortlist(uid)} shortlistDisabled={shortlistBusy || !shortlistUids || clearingCache} />
               </div>
               {(!snapshot || (result && !result.players.length) || showSearchSpinner) && (
                 <div className="empty-state">
@@ -973,23 +948,21 @@ export default function Home() {
                     {initializing
                       ? "Opening your workspace…"
                       : !snapshot
-                        ? "Your next signing starts here"
+                        ? "No save is open"
                         : searching
                           ? searchMessage
-                          : "No players match these filters"}
+                          : view === "shortlist" && shortlistUids?.length === 0 ? "Your shortlist is empty" : "No players match these filters"}
                   </h3>
                   <p>
                     {!snapshot
                       ? "Keep Football Manager closed, choose a save, then select Read save."
                       : !searching
-                        ? "Try a wider ability range or remove an attribute filter."
+                        ? view === "shortlist" && shortlistUids?.length === 0 ? "Star a player or add them from their details to save them to this shortlist." : "Try widening or clearing a filter."
                         : ""}
                   </p>
-                  {snapshot && !searching && (
-                    <Button variant="outline" onClick={clearFilters}>
-                      Reset filters
-                    </Button>
-                  )}
+                  {snapshot && !searching && (view === "shortlist" && shortlistUids?.length === 0
+                    ? <Button variant="outline" onClick={() => switchView("players")}>Browse players</Button>
+                    : <Button variant="outline" onClick={clearFilters}>Reset filters</Button>)}
                 </div>
               )}
             </>
@@ -1048,14 +1021,11 @@ export default function Home() {
               </div>
             </div>
           )}
-        </div>
       </section>
-      <footer className="app-footer">
-        <span>
-          FM SAVELENS 24 <span>·</span> Private, local scouting
-        </span>
-        <span>Save files are read only</span>
-      </footer>
+      {snapshot && <footer className="workspace-status">
+        <span>{activeSaveName} · {snapshot.playerCount.toLocaleString()} indexed</span>
+        <span>{date(snapshot.gameDate)} · Read-only save</span>
+      </footer>}
 
       <RatingSystemSettings open={settingsOpen} onOpenChange={setSettingsOpen} attributes={attributes} onCatalog={applyRoleCatalog}>
           <label className="settings-label" htmlFor="save-folder-path">
@@ -1087,23 +1057,18 @@ export default function Home() {
             memoryBytes={() => pageCache.estimatedBytes()} onClearing={changeCacheClearing}
             onCleared={cacheCleared} onRevision={observeCacheRevision} request={cacheApi} />
       </RatingSystemSettings>
-      <Dialog
-        open={detailId !== null}
-        onOpenChange={(open) => {
-          if (!open) setDetailId(null);
-        }}
-      >
-        <DialogContent className="player-profile">
-          <DialogHeader>
-            <div className="eyebrow">PLAYER PROFILE</div>
-            <DialogTitle className="detail-name">{detail?.name ?? "Loading player…"}</DialogTitle>
-            <DialogDescription>
-              {detail
-                ? `${detail.club ?? "Club unavailable"} · ${detail.positions.join(", ")} · ${detail.age} years old`
-                : "Reading player details from your local snapshot."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="profile-scroll">
+      {detailId !== null && (
+        <PlayerWindow title={detail ? `${detail.name} — Player details` : "Player details"}
+          onClose={() => setDetailId(null)}
+          footer={detail && <>
+            <Button size="sm" aria-pressed={shortlisted.has(detail.uid)}
+              title={shortlisted.has(detail.uid) ? "Remove from shortlist" : "Add to shortlist"}
+              disabled={shortlistBusy || !shortlistUids || clearingCache} onClick={() => void toggleShortlist(detail.uid)}>
+              <Star size={15} fill={shortlisted.has(detail.uid) ? "currentColor" : "none"} />
+              {shortlisted.has(detail.uid) ? "Saved to shortlist" : "Add to shortlist"}
+            </Button>
+            <span>Shortlist · {activeSaveName}</span>
+          </>}>
           {detailError ? (
             <div className="message error" role="alert">
               {detailError}
@@ -1114,26 +1079,17 @@ export default function Home() {
             </div>
           ) : (
             <div className="detail-body">
-              <div className="detail-summary">
-                <div>
-                  <span>Current ability</span>
-                  <strong>
-                    {detail.ca}
-                    <small> / 200</small>
-                  </strong>
-                </div>
-                <div>
-                  <span>Potential ability</span>
-                  <strong className="lime">
-                    {detail.pa}
-                    <small> / 200</small>
-                  </strong>
-                </div>
-                <div>
-                  <span>Born</span>
-                  <b>{date(detail.birthDate)}</b>
-                  <span>{detail.nationalities.join(" · ")}</span>
-                </div>
+              <div className="player-window-identity">
+                <div className="player-monogram" aria-hidden="true">{detail.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("")}</div>
+                <div><h3>{detail.name}</h3><p>{detail.positions.join(", ")} · {detail.club ?? "Club unavailable"}</p></div>
+                <div className="ability-tile"><span>CA</span><strong>{detail.ca}<small> / 200</small></strong></div>
+                <div className="ability-tile"><span>PA</span><strong>{detail.pa}<small> / 200</small></strong></div>
+              </div>
+              <div className="player-window-meta">
+                <span>Age <b>{detail.age}</b></span>
+                <span>Nation <b>{detail.nationalities.join(", ") || "—"}</b></span>
+                <span>Height <b>{detail.scoutingDetails?.height == null ? "—" : `${detail.scoutingDetails.height} cm`}</b></span>
+                <span>Ask <b>{formatPlayerMoney(detail.askingPrice).text}</b></span>
               </div>
               <div className="detail-position">
                 <span>Positions</span>
@@ -1153,14 +1109,15 @@ export default function Home() {
                   <TabsTrigger value="scouting">Scouting details</TabsTrigger>
                 </TabsList>
                 <TabsContent value="roles">
-                  {roleCatalog?.builtIn && <p className="detail-note">Built-in ratings use FM24 weights on the attributes in this FM27 save.</p>}
-                  <RoleRatings key={JSON.stringify([detailKey, detailRole, systemKey])} player={detail} roles={roleCatalog?.roles ?? []} initialRoleId={detailRole} systemName={roleCatalog?.systemName ?? ''} />
+                  {roleCatalog?.gameVersion === "FM24" && <p className="detail-note">This legacy system uses FM24 roles on the attributes in this FM27 save.</p>}
+                  <RoleRatings key={JSON.stringify([detailKey, detailRole, systemKey])} player={detail} roles={roleCatalog?.roles ?? []} initialRoleId={detailRole} systemName={roleCatalog?.systemName ?? ''} attributes={attributes} />
                 </TabsContent>
                 <TabsContent value="scouting">
                   <div className="attribute-groups">
                     <section className="attribute-group">
                       <h3>Fitness &amp; morale</h3>
                       {[
+                        ["Born", date(detail.birthDate)],
                         ["Height", detail.scoutingDetails?.height == null ? null : `${detail.scoutingDetails.height} cm`],
                         ["Condition", detail.scoutingDetails?.condition == null ? null : `${detail.scoutingDetails.condition / 100}%`],
                         ["Match sharpness", detail.scoutingDetails?.matchSharpness == null ? null : `${detail.scoutingDetails.matchSharpness / 100}%`],
@@ -1222,9 +1179,8 @@ export default function Home() {
               </p>
             </div>
           )}
-          </div>
-        </DialogContent>
-      </Dialog>
+        </PlayerWindow>
+      )}
     </main>
   );
 }

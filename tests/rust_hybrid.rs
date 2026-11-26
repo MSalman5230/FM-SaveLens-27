@@ -1,8 +1,10 @@
 use fm_savelens_backend::{
     hybrid::{self, EVIDENCE, TESTING_ROLES},
     parser::CATALOG,
-    rating_systems::{builtins, validate_roles, RatingStore, BUILTIN, BUILTIN_ID, HYBRID},
-    roles::ROLES,
+    rating_systems::{
+        builtins, validate_roles, RatingStore, BUILTIN, BUILTIN_ID, FM27_HYBRID, HYBRID,
+    },
+    roles::{FM27_ROLES, ROLES},
 };
 use serde_json::{json, Value};
 
@@ -16,6 +18,92 @@ fn attributes(value: f64) -> Value {
 
 fn near(actual: f64, expected: f64) {
     assert!((actual - expected).abs() < 1e-10, "{actual} != {expected}");
+}
+
+#[test]
+fn fm27_hybrid_applies_both_components_to_each_phase_and_position() {
+    let system = &*FM27_HYBRID;
+    assert_eq!(system.roles.len(), 79);
+    assert_eq!(system.catalog()["gameVersion"], "FM27");
+    assert_eq!(system.catalog()["evidenceGameVersion"], "FM24");
+    assert!(system.find("af-attack").is_err());
+    let varied: Value = CATALOG
+        .attributes
+        .iter()
+        .enumerate()
+        .map(|(i, a)| (a.key.clone(), json!((i * 7 % 20 + 1) as f64)))
+        .collect();
+    for source in &FM27_ROLES.roles {
+        let role = system.find(&source.id).unwrap();
+        assert_eq!(role.phase, source.phase);
+        assert_eq!(role.positions, source.positions);
+        assert_eq!(role.key_attributes, source.key_attributes);
+        assert_eq!(role.preferable_attributes, source.preferable_attributes);
+        let gk = source.positions == ["GK"];
+        let evidence = if gk {
+            &EVIDENCE.goalkeeper
+        } else {
+            &EVIDENCE.outfield
+        };
+        let effects = evidence
+            .iter()
+            .map(|(key, experiment)| {
+                let boost = if source.key_attributes.contains(key) {
+                    1.5
+                } else if source.preferable_attributes.contains(key) {
+                    1.25
+                } else {
+                    1.0
+                };
+                (key, experiment.importance() * boost)
+            })
+            .collect::<Vec<_>>();
+        let effect_total: f64 = effects.iter().map(|(_, impact)| impact).sum();
+        let testing = 5.0
+            * effects
+                .iter()
+                .map(|(key, impact)| varied[key.as_str()].as_f64().unwrap() * impact)
+                .sum::<f64>()
+            / effect_total;
+        let expected_highlight = source.rate(&varied).score.unwrap();
+        near(
+            role.weighted_attributes().map(|(_, weight)| weight).sum(),
+            100.0,
+        );
+        let rated = system.rate_role(role, &varied);
+        let components = rated.components.unwrap();
+        near(components.testing_score, testing);
+        near(components.role_score, expected_highlight);
+        near(
+            rated.score.unwrap(),
+            0.70 * testing + 0.30 * expected_highlight,
+        );
+        assert_eq!(
+            role.weights.as_ref().unwrap().contains_key("consistency"),
+            !gk
+        );
+        let mut missing = varied.clone();
+        missing[source.key_attributes[0].as_str()] = Value::Null;
+        let missing = system.rate_role(role, &missing);
+        assert!(missing.score.is_none() && missing.components.is_none());
+    }
+    let ip = system.find("cfd-ip").unwrap();
+    let oop = system.find("cfd-oop").unwrap();
+    assert_ne!(ip.weights, oop.weights);
+    let mut finishing_and_work_rate = attributes(10.0);
+    finishing_and_work_rate["finishing"] = json!(20);
+    finishing_and_work_rate["workRate"] = json!(20);
+    let ip = system
+        .rate_role(ip, &finishing_and_work_rate)
+        .components
+        .unwrap();
+    let oop = system
+        .rate_role(oop, &finishing_and_work_rate)
+        .components
+        .unwrap();
+    near(ip.role_score, 50.0 + 100.0 / 24.0);
+    near(oop.role_score, 50.0 + 100.0 / 11.0);
+    assert_ne!(ip.testing_score, oop.testing_score);
 }
 
 #[test]
@@ -203,11 +291,12 @@ fn missing_positive_weights_invalidate_both_score_and_components_but_exclusions_
 }
 
 #[test]
-fn registry_preserves_defaults_protects_both_presets_and_copies_independently() {
+fn legacy_presets_are_protected_and_can_still_be_selected_and_copied() {
+    use fm_savelens_backend::rating_systems::DEFAULT_ID;
     let dir = tempfile::tempdir().unwrap();
     let mut store = RatingStore::load(dir.path()).unwrap();
-    assert_eq!(store.active_system_id, hybrid::SYSTEM_ID);
-    assert_eq!(store.list()["systems"].as_array().unwrap().len(), 2);
+    assert_eq!(store.active_system_id, DEFAULT_ID);
+    assert_eq!(store.list()["systems"].as_array().unwrap().len(), 4);
     let original_catalog = BUILTIN.catalog();
     assert_eq!(original_catalog["modelVersion"], "key2-preferable1-v1");
     assert_eq!(original_catalog["keyWeight"], 2);
@@ -265,7 +354,7 @@ fn registry_preserves_defaults_protects_both_presets_and_copies_independently() 
     store.persist(dir.path()).unwrap();
     assert_eq!(RatingStore::load(dir.path()).unwrap().active().id, copy.id);
     store.delete(&copy.id).unwrap();
-    assert_eq!(store.active().id, hybrid::SYSTEM_ID);
+    assert_eq!(store.active().id, DEFAULT_ID);
 }
 
 #[test]

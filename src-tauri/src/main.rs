@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use fm_savelens_backend::service;
 use std::sync::{Arc, Mutex};
+#[cfg(windows)]
+use tauri::{ipc::CapabilityBuilder, Manager};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
@@ -87,17 +89,40 @@ fn main() {
             } else {
                 None
             };
+            let development_origin = development.as_ref().map(|_| "http://127.0.0.1:5173");
             let page = development.as_deref().unwrap_or(&url).parse()?;
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(page))
+            #[cfg(windows)]
+            {
+                // The desktop backend picks an ephemeral port. Grant only the
+                // title-bar commands, to this window and its exact app origin.
+                let mut titlebar = CapabilityBuilder::new("savelens-titlebar")
+                    .local(false)
+                    .webview("main")
+                    .remote(format!("{allowed}/*"))
+                    .permission("core:window:allow-minimize")
+                    .permission("core:window:allow-is-maximized")
+                    .permission("core:window:allow-internal-toggle-maximize")
+                    .permission("core:window:allow-start-dragging")
+                    .permission("core:window:allow-close");
+                if let Some(origin) = development_origin {
+                    titlebar = titlebar.remote(format!("{origin}/*"));
+                }
+                app.add_capability(titlebar)?;
+            }
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(page))
                 .title("FM SaveLens 27")
                 .inner_size(1440.0, 940.0)
                 .min_inner_size(900.0, 640.0)
                 .on_navigation(move |target| {
-                    target.origin().ascii_serialization() == allowed
-                        || (cfg!(debug_assertions)
-                            && target.origin().ascii_serialization() == "http://127.0.0.1:5173")
-                })
-                .build()?;
+                    let origin = target.origin().ascii_serialization();
+                    origin == allowed || Some(origin.as_str()) == development_origin
+                });
+            #[cfg(windows)]
+            let window = window
+                .decorations(false)
+                .shadow(true)
+                .initialization_script(include_str!("titlebar.js"));
+            window.build()?;
             Ok(())
         })
         .build(tauri::generate_context!());

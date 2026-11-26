@@ -44,6 +44,6 @@ Raw valuation is returned as both `askingPrice` and `marketValue`. Applying the 
 
 Clubs and teams retain the structural signatures used in the original reader. Team reference and validated roster membership link players to clubs. Players with no verified club retain a null club. Some reserve and affiliate layouts are not resolved, so null does not assert that the game considers a player a free agent.
 
-Shirt number and appearance enums are not exposed. The observed name tails have skin colour at +8 and matching hair length and hair colour codes at +7/+6, but only the values present in these exports have been compared. FMRTE's derived ActualRating, PotentialRating and RCA are not the app's role ratings. FM27 tactics weights and role definitions were not independently verified.
+Shirt number and appearance enums are not exposed. The observed name tails have skin colour at +8 and matching hair length and hair colour codes at +7/+6, but only the values present in these exports have been compared. FMRTE's derived ActualRating, PotentialRating and RCA are not the app's role ratings. The [FM27 highlight catalog and SaveLens scoring model](FM27_ROLE_RATINGS.md) use separate evidence from the save parser.
 
 The snapshot fingerprint includes source path, size, modification time and parser version. The app writes its snapshot, never the save. Unknown versions, invalid archive bounds or missing tables fail explicitly.

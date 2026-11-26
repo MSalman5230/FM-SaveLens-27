@@ -14,8 +14,9 @@ const available = playerColumns(catalog.roles);
 
 test('the view accepts all 85 roles together and each duty has its own sortable column', () => {
   const ids = normalizeColumns(available.map(c => c.id), available);
-  assert.equal(ids.length, 98);
-  assert.equal(new Set(ids).size, 98);
+  assert.equal(ids.length, available.length);
+  assert.equal(new Set(ids).size, available.length);
+  assert.equal(available.filter(column => column.roleId).length, 85);
   for (const role of catalog.roles) {
     const column = available.find(c => c.roleId === role.id)!;
     assert.equal(column.sort, `role:${role.id}`);

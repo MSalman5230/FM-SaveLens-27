@@ -1,0 +1,58 @@
+FM SaveLens 27 — two-window redesign mockups
+Built-in image generation. Each image used the shared prompt followed by its individual direction. Sample data is illustrative.
+
+SHARED PROMPT
+
+Use case: ui-mockup. Create one high-fidelity, plain Windows desktop application screenshot mockup for "FM SaveLens 27", a read-only Football Manager save viewer. Wide landscape 16:10, as crisp as a real screenshot. Show exactly TWO distinct top-level OS windows on a plain desktop, each with its own title bar, window border and close button: the big Players window ("FM SaveLens 27 — Players") and a smaller independent, modeless player window ("Luca Varga — Player Details"). The second window is the result of double-clicking the highlighted row for Luca Varga; it is NOT a sidebar, drawer, bottom dock, tab in the main window, or a section of the same window. Keep the Players window uncovered and readable as much as possible, with the second window at the right, slightly offset on the desktop, or overlapping only a small area as directed. Do not dim the main window. One coherent screenshot, not a board, collage, device frame, browser mockup or explanatory poster.
+
+The main window is just a dense, sortable player table, controls to filter it, and a visible "Columns…" control to choose displayed columns. A save is already open; tiny context text "Northbridge 2028" if room. No homepage or save import workflow. Aim for 24–30 visible player rows and 13–17 readable columns. Show Player, Club, Nat, Pos, Age, CA, PA, Gap, Value, Ask, Wage, Foot, Pace, Pass, Dec, IP, OOP according to available width and design. Exactly one blue or muted accent selection for Luca Varga, a 21-year-old DM / MC for Rivermead, CA 142, PA 178, Ask 28.0M, Foot Right. Keep these consistent in both windows. Use believable fictional players and no photos. Bottom status bar can say "Double-click a player for details" in small understated text.
+
+The separately titled player window has a compact identity/metadata block (club, nation, position, age, CA, PA, asking price, wage, preferred foot, height) and a plainly typeset dense attribute list with labels and values 1–20 under Technical, Mental and Physical. Also show some additional scouting data in plain text, for example condition, morale, and leading In Possession / Out of Possession role ratings. Use a flat practical desktop utility aesthetic, readable body text, fine row rules and tabular figures. No charts, graphs, pitch, map, bars, meters, radial indicators, heatmaps, analytics, profiles photos, fancy cards, colorful badges, giant headings, dashboard, gradients or explanatory arrows. Simple boxes, text, dropdowns and standard system icons only. No watermark.
+
+01-single-toolbar | Single Toolbar
+Neutral white Windows 11 utility. Main window ~70% of canvas width and almost full height. In a SINGLE 38px command row put "Find player", "Position", "Age", "Filters…", and "Columns…" with conventional small text buttons; no second row above grid. Very subtle zebra striping and extremely tight rows. 15 columns with IP and OOP at far right. Player window is a 32%-width tall light window at right, nearly flush to main window but with a separate shadow and border; start it slightly lower than the main window. Its 3 attribute groups are arranged as a narrow two-column list, Technical left and stacked Mental/Physical right, with a one-line scouting footer. Workmanlike and calm, faint Windows blue selection.
+
+---
+
+02-filter-fields | Filter Fields
+Put the most useful filters visibly in one narrow two-row Labeled Form using native controls. Top row "Name", "Position", "Club", "Nation"; second row "Age 16 – 23", "Min CA", "Min PA", "Max ask", "Apply", "Clear", with "Columns…" at far right. Thin border below form. Main 72% width, striped white grid with both horizontal and vertical rules, small charcoal type and blue selection, scrollbar at right, narrow numeric cells. Show a separate, slightly shorter player window at right. Format its header data in two neat columns; use simple "Attributes", "Scouting", "Roles" tabs (Attributes selected), with real attribute list and condition and morale in its bottom strip. Make table density the focus. Light gray and slate UI, thin borders.
+
+---
+
+03-column-filters | Column Filters
+Table-first light desktop window, like a plain database viewer without spreadsheet letter headings or office ribbon. One slim "Search" and "Columns…" row, then the grid's header and a single inline filter input row immediately below Column labels. Populate filter boxes only under Name, Position ("DM"), Age ("≤ 23") and PA ("≥ 160"); unused boxes are subtle. Grid ~16 columns, tight ruled rows down to status bar. Window behind at left 71% width. A separate light player window to the right shows metadata then block sections separated by small black labels, deliberately without card containers; tiny textual CA/PA, role-fit and condition values. Dark navy text and soft blue selected row.
+
+---
+
+04-filter-sidebar | Slim Filter Pane
+Simple business utility in light mode, two distinct floating windows side by side. In main Players window, a VERY narrow 132-pixel filter pane all the way left under toolbar, using a vertical stack of small labeled native controls "Name", "Position", "Nation", "Age", "CA min", "PA min", "Max ask", "Apply", "Clear". No large titles, icons or summary boxes. The remaining ~88% of the main window is a dense table with short numbered gutter and narrow headers; "Columns…" lives above the table toward its right. The independent player window at far right is a slightly taller, hovering white dialog with a slim blue-gray title bar, top line of metadata and a two-column attribute canvas with plain numeric text. Colors white and gray with dark blue focus, muted separators and no other color.
+
+---
+
+05-collapse-filters | Collapsible Filters
+Quiet compact DARK-mode native Windows utility, readable white text, charcoal surface, subtle monochrome separators and desaturated blue selection. Main window almost full height at left; a very short toolbar "Find player", "Filters ▸", "Columns…"; next a single compact plain text summary "Position: DM or MC  ·  Age: 16–23  ·  PA: 160+" and a tiny "Clear" link. The filter controls are collapsed to maximize all the tightly spaced table rows in this state; hint that Filters opens an inline foldout, but do not show it open or add another window. Separate dark conventional player window on right, slight overlap of main window border only. Clean attribute table with columns "Attribute", "Rating" divided into Technical, Mental, Physical, with an upper text summary for other details and role fit. Readable type, no neon or effects.
+
+---
+
+06-classic-menus | Classic Menus
+Plain classic native Windows desktop utility, a neutral white-gray application with old-school restrained "File    Filter    Columns…    Help" text menu bar immediately under window title, not a retro pixel-art design. One narrow quick find box and a plain active-filter status ("DM / MC · Age ≤ 23"); no other toolbar decoration. Main table uses sharp straight rows, small column headers and separators, ~28 rows. Right foreground window arranged like a traditional Properties dialog with normal title controls, compact metadata two-column Key/Value at top, plain "Technical", "Mental", "Physical" subheadings and numeric pairs below, bottom "Close" button. Keep it physically separate with neutral desktop gap. Small traditional blue highlight and very subtle native border only.
+
+---
+
+07-column-chooser | Column Chooser
+Show two independent light desktop windows. Keep filter controls minimal in main toolbar "Find player", "Position", "Age", then show "Columns…" pressed at upper right of the main window with a SIMPLE ATTACHED DROPDOWN MENU, not a third top-level window. It overlays a small portion of the main table only. Menu has compact checkboxes labeled Name, Club, Nation, Position, Age, CA, PA, Asking Price, Wage, Pace, Passing, Decisions, IP Rating, OOP Rating; selected items have checks, two are unchecked; bottom text "Reset defaults". Rows and columns behind menu must be visible everywhere else. The player already selected via double click remains open in its own window on the right, outside this menu, showing metadata, two columns of compact attributes and top role ratings. Neutral white surfaces, dark gray system font, one muted blue highlight. Focus on showing exactly how to choose which columns appear.
+
+---
+
+08-filter-footer | Filter Footer
+Plain Windows app in a soft warm light-gray palette with navy accents. Place the actual filter fields at the BOTTOM of the main window in a single 40-pixel search bar, below results and just above the status line: "Find", "Pos", "Age ≤", "PA ≥", "Ask ≤", "Clear". Main title bar then a tiny upper "Northbridge 2028" label and visible "Columns…" button at right; the full continuous table starts immediately below it, fills almost all main window height, ~28 rows. Separate player window at right, open slightly lower, with individual title and close X. In the popup, use compact stacked, clearly labelled Technical and Mental columns and a shallow Physical section with numeric values below, followed by plain fit and condition details. No decorative panels or three-pane split.
+
+---
+
+09-grouped-columns | Grouped Columns
+Straightforward white native desktop UI with precise thin grid lines. Distinguishing feature: TWO TINY header bands within main player table, a shallow upper grouping line "Player", "Ability", "Fees", "Attributes", "Role fit", then narrow standard column labels. Plain command strip above "Find player", "Filters…", "Columns…"; active filter values in text at far right. Main window especially wide with 17–18 visible columns and ~25 rows. The independent player details window is wider and shorter than other concepts, positioned in the lower right, overlapping only the main window's lower-right corner; as much of the table stays visible as possible. Inside the light popup show three side-by-side attribute lists plus a slim metadata line and a condition/role fit footer, every figure shown numerically. No inspector dock and no separate composition of the image.
+
+---
+
+10-position-tabs | Position Tabs
+Plain compact graphite Windows utility with a very modest gray-blue accent. Main list feature is a SINGLE compact position-filter tab row with small simple text tabs "All", "GK", "DEF", "MID", "ATT", with "MID" selected, immediately beside "Find player", "More filters…", "Columns…". These tabs only filter this one table; no views, dashboards, navigation or secondary screens. Results table takes everything underneath, about 26 rows, 15 data columns in crisp high-contrast text, minimal horizontal separators and one blue selected row. Separate gray system-titled window at the right separated by a slim desktop gap; narrow but near-full height, identity facts above paired thin attribute groups and plain additional scouting detail below. Strong usability not stylish, no chips, rounded cards or graphics.

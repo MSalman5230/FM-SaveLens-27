@@ -565,14 +565,23 @@ async fn api_import_cache_security_and_shutdown() {
     assert_eq!(meta["playerCount"], 64);
     assert_eq!(meta["stale"], false);
     let roles = value(client.get(format!("{url}/api/roles")).send().await.unwrap()).await;
-    assert_eq!(roles["roles"].as_array().unwrap().len(), 85);
-    assert_eq!(roles["systemId"], "fm-arena-hybrid-rating");
-    assert_eq!(roles["modelVersion"], "fm-arena-hybrid-v1");
+    assert_eq!(roles["roles"].as_array().unwrap().len(), 79);
+    assert_eq!(roles["gameVersion"], "FM27");
     assert_eq!(
-        roles["modelVersion"],
-        fm_savelens_backend::hybrid::MODEL_VERSION
+        roles["systemId"],
+        fm_savelens_backend::rating_systems::FM27_ID
     );
-    let role_results = value(client.get(format!("{url}/api/snapshots/{id}/players?role=af-attack&roleMin=60.5&sort=roleRating&limit=5")).send().await.unwrap()).await;
+    assert_eq!(roles["modelVersion"], "key2-preferable1-v1");
+    let role_results = value(
+        client
+            .get(format!(
+                "{url}/api/snapshots/{id}/players?role=cfd-ip&roleMin=60.5&sort=roleRating&limit=5"
+            ))
+            .send()
+            .await
+            .unwrap(),
+    )
+    .await;
     assert_eq!(role_results["total"], 64);
     assert!((role_results["players"][0]["roleRating"].as_f64().unwrap() - 65.0).abs() < 1e-10);
     let player_id = role_results["players"][0]["id"].as_u64().unwrap();
@@ -584,20 +593,21 @@ async fn api_import_cache_security_and_shutdown() {
             .unwrap(),
     )
     .await;
-    assert_eq!(detail["roleRatings"].as_array().unwrap().len(), 85);
-    let multi = value(client.get(format!("{url}/api/snapshots/{id}/players?roles=af-attack,ap-support,tf-support&sort=role:tf-support&limit=5")).send().await.unwrap()).await;
+    assert_eq!(detail["roleRatings"].as_array().unwrap().len(), 79);
+    let multi = value(client.get(format!("{url}/api/snapshots/{id}/players?roles=cfd-ip,cfd-oop,tf-ip&sort=role:cfd-oop&limit=5")).send().await.unwrap()).await;
     assert_eq!(multi["total"], 64);
     let scores = multi["players"][0]["roleScores"].as_object().unwrap();
     assert_eq!(scores.len(), 3);
-    for role in ["af-attack", "ap-support", "tf-support"] {
+    for role in ["cfd-ip", "cfd-oop", "tf-ip"] {
         assert!((scores[role].as_f64().unwrap() - 65.0).abs() < 1e-10);
     }
     for query in [
         "role=invalid",
+        "role=af-attack",
         "roleMin=80",
         "sort=roleRating",
-        "role=af-attack&roleMin=NaN",
-        "roles=af-attack,unknown",
+        "role=cfd-ip&roleMin=NaN",
+        "roles=cfd-oop,unknown",
         "sort=role:unknown",
         "position=2,,4",
         "position=15",

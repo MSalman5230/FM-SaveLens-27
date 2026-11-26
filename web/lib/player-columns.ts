@@ -1,12 +1,13 @@
-import type { RoleDefinition } from './scout-api.ts';
+import type { Attribute, RoleDefinition } from './scout-api.ts';
 import { roleLabel } from './role-ratings.ts';
 
-export type PlayerColumn = { id: string; label: string; sort?: string; roleId?: string; group: string; keywords?: string; description?: string };
+export type PlayerColumn = { id: string; label: string; sort?: string; roleId?: string; attributeKey?: string; group: string; keywords?: string; description?: string };
 export const defaultColumns = ['name', 'age', 'club', 'nationalities', 'positions', 'bestRoleRating', 'ca', 'pa'];
+export const workspaceColumns = ['name', 'club', 'age', 'positions', 'ca', 'pa', 'askingPrice', 'attr:passing', 'attr:decisions', 'attr:pace', 'attr:stamina', 'ipFit', 'oopFit'];
 export const legacyColumnStorageKey = 'savelens.player-columns.v1';
 export const columnStorageKey = 'savelens.player-columns.v2';
 
-export function playerColumns(roles: RoleDefinition[]): PlayerColumn[] {
+export function playerColumns(roles: RoleDefinition[], attributes: Attribute[] = []): PlayerColumn[] {
   return [
     { id: 'name', label: 'Player', sort: 'name', group: 'Player details' },
     { id: 'age', label: 'Age', sort: 'age', group: 'Player details' },
@@ -14,6 +15,8 @@ export function playerColumns(roles: RoleDefinition[]): PlayerColumn[] {
     { id: 'nationalities', label: 'Nationality', group: 'Player details' },
     { id: 'positions', label: 'Position', group: 'Player details' },
     { id: 'bestRoleRating', label: 'Best role rating', sort: 'bestRoleRating', group: 'Player details' },
+    { id: 'ipFit', label: 'IP fit', sort: 'ipFit', group: 'Player details', description: 'Best in-possession role rating out of 100.' },
+    { id: 'oopFit', label: 'OOP fit', sort: 'oopFit', group: 'Player details', description: 'Best out-of-possession role rating out of 100.' },
     { id: 'ca', label: 'CA', sort: 'ca', group: 'Player details' },
     { id: 'pa', label: 'PA', sort: 'pa', group: 'Player details' },
     { id: 'currentReputation', label: 'Current Reputation', sort: 'currentReputation', group: 'Reputation', description: 'Current reputation out of 10,000.' },
@@ -21,6 +24,10 @@ export function playerColumns(roles: RoleDefinition[]): PlayerColumn[] {
     { id: 'worldReputation', label: 'World Reputation', sort: 'worldReputation', group: 'Reputation', description: 'World reputation out of 10,000.' },
     { id: 'askingPrice', label: 'Asking Price', sort: 'askingPrice', group: 'Value', keywords: 'sales sale transfer fmrte', description: 'Matches FMRTE AskingPrice. Uses the same stored valuation as Market Value, rather than an estimated sale fee.' },
     { id: 'marketValue', label: 'Market Value', sort: 'marketValue', group: 'Value', keywords: 'player value valuation', description: 'Player valuation in the FM27 save’s own units, without currency conversion.' },
+    ...attributes.map(attribute => ({
+      id: `attr:${attribute.key}`, label: attribute.label, sort: attribute.key,
+      attributeKey: attribute.key, group: `Attributes · ${attribute.group}`,
+    })),
     ...roles.map(role => ({
       id: `role:${role.id}`, label: roleLabel(role), sort: `role:${role.id}`,
       roleId: role.id, group: role.group, keywords: role.role === 'tf' ? 'target man' : '',
@@ -59,7 +66,8 @@ export function visibleSort(sort: string, selectedRole: string): string {
 }
 
 export function sortAfterColumns(ids: string[], sort: string, selectedRole: string): string {
-  return ids.includes(visibleSort(sort, selectedRole)) ? sort : ids.includes('pa') ? 'pa' : 'name';
+  const key = visibleSort(sort, selectedRole);
+  return ids.includes(key) || ids.includes(`attr:${key}`) ? sort : ids.includes('pa') ? 'pa' : 'name';
 }
 
 export function resolveColumnSort(ids: string[], sort: string, direction: string, selectedRole: string) {

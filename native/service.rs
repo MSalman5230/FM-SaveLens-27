@@ -168,6 +168,7 @@ mod rating_tests;
 #[cfg(test)]
 mod search_tests;
 mod updates;
+mod workspace;
 
 impl AppState {
     pub fn open(data: &Path) -> Result<Arc<Self>> {
@@ -314,6 +315,11 @@ impl AppState {
         system: &crate::rating_systems::RatingSystem,
     ) -> Result<Value> {
         let path = self.db_path(snapshot)?;
+        let shortlist = if url::form_urlencoded::parse(query.as_bytes()).any(|(key, value)| key == "shortlist" && value == "1") {
+            Some(self.shortlist(&storage::open_snapshot(&path)?)?)
+        } else {
+            None
+        };
         let session = {
             let mut context = self.searches.lock().unwrap();
             if context.as_ref().is_none_or(|context| {
@@ -339,7 +345,7 @@ impl AppState {
             self.search_preparations
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
-        session.as_mut().unwrap().search(query)
+        session.as_mut().unwrap().search_filtered(query, shortlist.as_deref())
     }
     fn retain_rating_cache(&self, system: &crate::rating_systems::RatingSystem) {
         let mut context = self.searches.lock().unwrap();
@@ -584,6 +590,11 @@ impl AppState {
             }
         }
         match (method, path) {
+            ("GET", "/api/layout") => Ok((200, self.layout()?)),
+            ("PUT", "/api/layout/filters" | "/api/layout/columns") => {
+                self.save_layout(path.rsplit('/').next().unwrap(), &body)?;
+                Ok((200, json!({"saved":true})))
+            }
             ("GET", "/api/updates") => Ok((200, self.updates.status())),
             ("POST", "/api/updates/check") => {
                 let manual = body["manual"]
@@ -690,6 +701,18 @@ impl AppState {
                             .get(parts[2])
                             .map(|j| (200, json!(j)))
                             .ok_or_else(|| Error::new("NOT_FOUND", "Import not found."));
+                    }
+                }
+                if (4..=5).contains(&parts.len()) && parts[1] == "snapshots" && parts[3] == "shortlist" {
+                    let db = storage::open_snapshot(&self.db_path(parts[2])?)?;
+                    match (method, parts.get(4)) {
+                        ("GET", None) => return Ok((200, json!({"uids":self.shortlist(&db)?}))),
+                        ("PUT" | "DELETE", Some(uid)) => {
+                            let uid = uid.parse().map_err(|_| Error::query("Invalid player ID."))?;
+                            self.change_shortlist(&db, uid, method == "PUT")?;
+                            return Ok((200, json!({"uids":self.shortlist(&db)?})));
+                        }
+                        _ => {}
                     }
                 }
                 if method == "GET"
@@ -813,6 +836,7 @@ async fn handle(State(state): State<HttpState>, req: Request<Body>) -> Response 
     let method = req.method().to_string();
     if path.starts_with("/api/") {
         let needs_body = (method == "PUT" && path == "/api/settings")
+            || (method == "PUT" && matches!(path.as_str(), "/api/layout/filters" | "/api/layout/columns"))
             || (matches!(method.as_str(), "POST" | "PUT")
                 && (path == "/api/updates" || path.starts_with("/api/updates/")))
             || (matches!(method.as_str(), "POST" | "PUT")

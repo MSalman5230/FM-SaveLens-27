@@ -20,7 +20,7 @@ impl SearchSession {
         require_current_snapshot(&db)?;
         db.execute_batch("ATTACH DATABASE ':memory:' AS session")?;
         let transaction = db.unchecked_transaction()?;
-        let mut best: HashMap<u32, Option<(usize, f64)>> = HashMap::new();
+        let mut best: HashMap<u32, [Option<(usize, f64)>; 3]> = HashMap::new();
         for (batch_index, batch) in system.roles.chunks(64).enumerate() {
             let expressions = batch
                 .iter()
@@ -39,25 +39,36 @@ impl SearchSession {
                 let entry = best.entry(row.get(0)?).or_default();
                 for (i, role) in batch.iter().enumerate() {
                     if let Some(score) = row.get::<_, Option<f64>>(i + 1)? {
-                        if entry.is_none_or(|(previous, high)| {
-                            score > high || (score == high && role.id < system.roles[previous].id)
-                        }) {
-                            *entry = Some((batch_index * 64 + i, score));
+                        let phase = match role.phase.as_deref() {
+                            Some("ip") => 1,
+                            Some("oop") => 2,
+                            _ => 0,
+                        };
+                        let index = batch_index * 64 + i;
+                        for slot in std::iter::once(0).chain((phase != 0).then_some(phase)) {
+                            let top = &mut entry[slot];
+                            if top.is_none_or(|(previous, high)| {
+                                score > high || (score == high && role.id < system.roles[previous].id)
+                            }) {
+                                *top = Some((index, score));
+                            }
                         }
                     }
                 }
             }
         }
         transaction.execute_batch(
-            "CREATE TABLE session.best (id INTEGER PRIMARY KEY,role_id TEXT,score REAL)",
+            "CREATE TABLE session.best (id INTEGER PRIMARY KEY,role_id TEXT,score REAL,ip REAL,oop REAL)",
         )?;
         {
-            let mut insert = transaction.prepare("INSERT INTO session.best VALUES (?,?,?)")?;
-            for (id, best) in best {
+            let mut insert = transaction.prepare("INSERT INTO session.best VALUES (?,?,?,?,?)")?;
+            for (id, [best, ip, oop]) in best {
                 insert.execute(rusqlite::params![
                     id,
                     best.map(|(i, _)| &system.roles[i].id),
-                    best.map(|(_, score)| score)
+                    best.map(|(_, score)| score),
+                    ip.map(|(_, score)| score),
+                    oop.map(|(_, score)| score)
                 ])?;
             }
         }
@@ -70,7 +81,11 @@ impl SearchSession {
     }
 
     pub fn search(&mut self, query: &str) -> Result<Value> {
-        search_impl(&self.db, query, &self.system, Some(&mut self.orders))
+        self.search_filtered(query, None)
+    }
+
+    pub(crate) fn search_filtered(&mut self, query: &str, shortlist: Option<&[u32]>) -> Result<Value> {
+        search_impl(&self.db, query, &self.system, Some(&mut self.orders), shortlist)
     }
 
     /// Diagnostic counters for performance verification, without timing assertions.

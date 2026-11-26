@@ -1,0 +1,92 @@
+SaveLens 27 | Editable filters and a per-save shortlist
+
+Ten static image concepts. Each uses the same example save, Northbridge 2028. Double-clicking a player opens a separate details window. Edit filters controls which fields appear on the top bar. Edit columns controls the table layout. Player records are illustrative.
+
+Top Tabs
+01-top-tabs.png
+Two top tabs keep the full table width available. A star saves a player directly from the results.
+
+Shortlist Index
+02-shortlist-index.png
+A narrow index keeps saved names in sight while the main table stays available for searching.
+
+Pinned Shortlist
+03-pinned-shortlist.png
+Three saved players sit in a horizontal strip above the table, so returning to a favourite takes one click.
+
+Side-by-Side Lists
+04-side-by-side-lists.png
+Checkboxes let a scout add several filtered players at once and check the shortlist beside the results.
+
+Edit the Filter Bar
+05-edit-filter-bar.png
+The scout can choose which filters appear and reorder them independently of the table columns.
+
+Shortlist Sheet
+06-shortlist-sheet.png
+A bottom tab opens the save’s shortlist as a full-width, filterable table with the same controls as the player pool.
+
+Save Navigator
+07-save-navigator.png
+Putting the shortlist under its save makes ownership clear when the user switches careers.
+
+Filters Above Columns
+08-filter-over-columns.png
+Keep filters above the grid and use a compact checklist to change visible columns.
+
+Bottom Tray
+09-bottom-tray.png
+A collapsible shortlist below the results keeps saved players within reach and can give the space back to the table.
+
+First Shortlist
+10-first-shortlist.png
+A user can create the shortlist for a fresh save and add the first player from the profile in one action.
+
+Generation prompts
+
+Built-in image generation. Each prompt combined the shared brief with its individual direction. Final image edits are noted where applicable.
+
+Use case: ui-mockup. Produce ONE finished, exceptionally well-designed landscape 16:10 desktop screenshot of SaveLens 27, a local football save reader. Fill the image with a legible modern desktop product at realistic pixel scale. The defining visual signature is the SPECIFIC LAYOUT below. Build that composition first. Only destinations: Players and one Shortlist belonging to the currently open save. Name the active save "Northbridge 2028" in a small save switcher or title. Use the exact in-product label "Shortlist · Northbridge 2028" somewhere readable. Players can save a row to this shortlist. No global shortlist, reports, scouting inbox, transfers, charts, maps, cards dashboard, secondary features, hero, mockup board, laptop, decorative scene or extraneous nav.
+
+Two independent settings: (1) a filter bar at the TOP with dropdowns/values like Position: DM, Age ≤ 23, Passing ≥ 14 plus a visible "Edit filters" affordance that lets the user add, hide or reorder WHICH filter controls appear there, separately from changing values; (2) a separate clearly visible "Edit columns" affordance for which data the dense roster grid shows. Do not conflate those actions. Show at least 16–22 tightly spaced player rows or, for the shortlist-only layout, actual saved members. Keep 12–16 readable fields with strongest information left: Player, Club, Age, Pos, CA, PA, Ask, Passing, Decisions, Pace, Stamina, IP fit, OOP fit. Attributes 1–20, role scores /100, CA and PA /200 with PA ≥ CA, prices like 4.8M. Sort and data must fit the displayed filters. Fictional players; selected player and detail window agree.
+
+Also depict one small, independently floating PLAYER DETAILS WINDOW with its own title bar and close X, as the result of double-clicking the highlighted player. Main window is not dimmed. Give the child a clear identity strip, concise grouped Technical, Mental, Physical attributes with readable values, CA/PA and extra details; where applicable an Add to shortlist button or saved state. Allocate enough area that the MAIN window architecture stays clearly visible, do not overlay its key controls. A subtle "Double-click for details" status cue. Precise typography and responsive alignment, well-crafted visual rhythm, strong contrast; no giant headings, charts, pitches or illustrations. Screenshot with no outside explanatory labels or concept numbers.
+
+Top Tabs
+Pure white, strong graphite text, ultramarine selection, slender blue underline. Full-width roster with no sidebar or bottom drawer. Integrate "Players" and "Shortlist 6" tabs directly into the top title bar, save switcher just left of tabs. In a single flush toolbar beneath, editable filter dropdowns end at "Edit filters"; "Edit columns" is at far right across a rule. Table starts immediately. First skinny table column is unlabeled star icons with accessible visual distinction: outline for available, filled blue for saved. Highlight unsaved player "Niko Saric", DM, age 21, CA 138 PA 164. A compact white profile window floats lower RIGHT, bottom action "Add to shortlist" above the text "Shortlist · Northbridge 2028". Elegant sans type in an almost borderless table with a blue selection edge. Most rows remain unobscured.
+
+Shortlist Index
+Asymmetric vertical desktop, editorial deep forest sidebar, off-white main working surface, restrained orange marker, contemporary typography. A permanent narrow LEFT navigation column is the shortlist itself, not a filter panel: active save at top, heading "Shortlist · Northbridge 2028", a compact vertical six-name index grouped under Defenders / Midfielders / Forwards. EACH entry one short text row; very little chrome. Beside it on the RIGHT, the wide Players area opens with customizable horizontal filters above a dense table. Clear separate "Edit filters" and "Edit columns" controls. Selected result "Mateo Rios" is unsaved. Just below six saved names a small button says "+ Add selected player"; visually tied to the left shortlist. A small, pale independent details window for Mateo at lower right overlaps only part of the table. Preserve the sidebar left completely visible. This is a browsing list plus a visible saved index, not two equal tables.
+
+Pinned Shortlist
+Design a "Pinned Shortlist" desktop layout for SaveLens 27. Warm chalk white, ink top title bar, ochre selection, restrained modern editorial typography. TOP: menu with current save Northbridge 2028, short top bar with Position: DM, Age ≤ 23, Passing ≥ 14, 'Edit filters' and distinct 'Edit columns'. SECOND: a single short horizontal textual shelf entitled "Shortlist · Northbridge 2028", followed LEFT TO RIGHT on that same horizontal line by precisely three small saved bookmarks reading "★ Mateo Rivas   14.5M", "★ Luca Moretti   18.0M", "★ Tobias Vinter   11.8M". Separate these with very thin vertical dividers; no cards or column grid in this shelf. Third: immediately below this horizontal shelf, a single dense full-width player table has a complete unambiguous header row directly over its data: Star, Player, Club, Age, Pos, CA, PA, Ask, Passing, Decisions, Pace, Stamina, IP fit, OOP fit. Everything in table aligns with these headers, no other row groups. Selected 'Emil Nyberg', Häcken, age 21, DM, CA 142, PA 174, Ask 14.8M, Passing 16. Open a separate small, ochre-titled, modern white floating player details window for Emil overlapping only the bottom right of table, with realistic attributes, scouting facts and a clear '+ Add to shortlist' button. Full table, short save-specific bookmark shelf, functional editing affordances visible, 20 or more rows. No additional navigation beyond Players and Shortlist.
+
+Side-by-Side Lists
+Contemporary light slate and black, cobalt for selection. Main application is a REAL 65:35 split workspace with a vertical resize handle. On LEFT the Players results with checkbox column and exactly three checked rows, one focused "Ari Lind"; compact scope/top filters, "Edit filters" and "Edit columns". A clear thin action strip says "3 selected" and "Add 3 to shortlist →". On RIGHT a separately scrollable TABLE within the SAME main window, header "Shortlist · Northbridge 2028", 7 already-saved names (none of the three checked) and its own smaller set of columns Name / Pos / Age / CA / PA / Ask. Visible gutter and headers make both lists immediately legible. A short, separately floating profile window for Ari Lind sits over the lower LEFT quarter so the right shortlist and batch-action button stay fully visible. Strong modern two-pane product aesthetic; no other activities or decorative tiles.
+
+Edit the Filter Bar
+Light ivory with crisp ink text and a punchy violet accent inspired by a polished contemporary design tool. Key state: top filter toolbar is in EDIT MODE, a shallow inline customization sheet pushes the roster down for this moment. Visible heading "Edit filters" and a small "Done" action. Top row "On your toolbar" shows 4 compact native drag handles next to Position, Age, Asking price, Passing, each with a small remove ×. Below: "Available filters" with "+ Nation", "+ CA", "+ PA", "+ Decisions". This sheet is compact, roughly 120 pixels high. Place a distinct "Edit columns" button ON THE TABLE'S OWN header row. Main nav is two quiet tabs Players / Shortlist 5 under the Northbridge 2028 save selector. Lower 70%+ of main surface is the dense grid, with save-star affordance in each row. A small graphite-titled white floating details window at bottom right for selected 'Oskar Nordin', shows actual attributes and button 'Add to shortlist' plus 'Shortlist · Northbridge 2028'. Toolbar editing surface stays fully visible. Precisely aligned spacer-less composition.
+
+Final image edit
+Make ONE localized change: the selected Oskar Nordin row is already starred, so replace the profile footer button "+ Add to shortlist" by "★ Saved to shortlist" with a small dropdown chevron. Keep the exact numbers, the independent popup, the top filter editing state with visible reorder handles, the addable filters, the whole table, Edit columns, and purple color scheme. Nothing else changes.
+
+Shortlist Sheet
+Modern charcoal workbook, soft lilac active tab and pale text; independent purple-gray details window. Actual navigation is a bottom sheet strip rather than top nav: at bottom "Players" and selected "Shortlist · Northbridge 2028", and a small text save switcher at far right. This is the shortlist-only state, never show the entire player pool or a second results grid in this image. Main title "Shortlist" with a small "18 saved" label. At TOP use customizable filter controls (Position: All, Age: Any, Min CA: Any) then "Edit filters". "Edit columns" on right. 18 actual saved rows and one slim remove-star column. Near title "+ Add players" opens the player picker for this save. Highlight "Noah Sato". Child window floats upper-right just below controls, showing "Saved to shortlist" for Noah, an independent title bar and X. Design is like a high-quality contemporary research workbook: careful row highlights and generous width for player names, no spreadsheet letter labels. Bottom tabs must remain visible and clearly drive the UI.
+
+Save Navigator
+Architectural left-to-right composition with a narrow dark ink explorer and light blue-white data canvas. At FAR LEFT build a real hierarchical file tree, like a modern code editor sidebar. Label it "Saves". Expanded "Northbridge 2028" with exactly two indented children "Players" selected, and "Shortlist (8)". Two other save names "Port Vale 2030" and "Milano 2029" are COLLAPSED and show no other players or shortlist contents. The tree is not a second roster. Center/main begins with a tiny breadcrumb "Northbridge 2028 / Players" directly above the reusable top filter toolbar. A quiet dropdown control "Edit filters", and a distinct "Edit columns" button. Dense wide list. Select 'Dario Matic', unsaved. An independent player info window at the far right/lower right has its own titlebar, data groups, and the action "Add to shortlist" explicitly followed by target text "Shortlist · Northbridge 2028". Strong clear vertical tree guides, restrained shape language, smart compact grid and no decorative navigation items.
+
+Filters Above Columns
+Ultra-dense spreadsheet layout, near-black on porcelain, surgical teal accent, compact IBM Plex-style typography. The top filter controls are built into a dedicated BAND ABOVE the normal sortable table headers: position=DM aligned exactly over Pos, Age ≤23 above Age, Passing ≥14 above Pass, blank simple placeholders over other columns. Clear little labels above active fields to identify them as filters. A small main tool row above that reads "Edit filters" and a pressed "Edit columns", plus an unobtrusive "Shortlisted only" switch and a save selector. Show the "Edit columns" menu OPEN as a compact attached popover near the UPPER LEFT, with checkboxes and drag handles for Player, Club, Pos, Age, CA, PA, Ask, Pass, Decisions; position it so remaining top filters stay visible. Star icon per row saves to active save. Keep grid dense. A small independent child at lower right shows attributes for 'Luca Varga', starred, with state "Saved" and target "Shortlist · Northbridge 2028". This design's hallmark is the aligned control grid and column menu; no permanent sidebar.
+
+Bottom Tray
+Polished dense graphite desktop with silver type and restrained amber active accents. Main window top contains save switcher, editable filter toolbar and both "Edit filters" and "Edit columns". Top ~65% consists of a full-width roster, ~18 tight visible rows with star controls and one selected 'Finn Dahl'. At the BOTTOM of the same main window is an OPEN collapsible SHORTLIST DRAWER with a grab handle, heading "Shortlist · Northbridge 2028", a collapse chevron, a compact "Add selected" action, and a simple four-row shortlist table with name, age, position, CA, PA, Ask. This is a shortlist drawer, not a player inspector. A SEPARATE small LIGHT player detail window with its own close X is offset in the upper-right over part of the MAIN roster, deliberately above the drawer so the entire bottom shortlist and collapse control remain legible. Beautiful visual contrast between graphite data area, slightly lighter lower drawer and pale floating player details. No other panels or charts.
+
+Final image edit
+Correct saved membership state on this otherwise polished screenshot. Finn Dahl, Ivo Konstantinov, Andrés Ríos and Luka Petrović already appear in the bottom tray, so ensure their four stars in the main table are filled amber. Finn Dahl is currently selected and saved, so his profile button should read "★ Saved to shortlist". Tray header action should read "+ Add players". Preserve this same modern dark drawer design, top filters, separate Edit filters and Edit columns buttons, compact separate pale profile and the double-click status cue.
+
+First Shortlist
+Modern intuitive first-use design in warm white, navy and vivid coral accents. Main narrow-wide Players window occupies LEFT ~63%, player details is a LARGE independent peer window on the RIGHT ~37% with its own modern titlebar and X. Stagger their top edges slightly so they read as two individually movable windows, with only a sliver of neutral desktop. Main window's toolbar uses a flat two-line layout, first the current save plus "Players / Shortlist (0)", second tailored Position, Age and Ask controls plus a clearly legible "Edit filters". On the roster heading place its own "Edit columns". Dense 20+ row grid, 13+ narrow columns; don't waste space on empty-state artwork. Selected 'Rui Almeida', 20, DL, CA131 PA170. The large profile is the main decision surface in this design: name, club, CA/PA, fee, aligned full attribute groups then scouting details. At its bottom, a quiet native action area headed "Shortlist · Northbridge 2028" shows one line "This save has no shortlist yet." and one clear practical CTA "Create shortlist and add Rui". No global list and no wizard or third window. Emphasize the profile-led first save action instead of decorative content.
+
+Final image edit
+Make one exact small label change: in the top-left FILTER BAR, change the Position dropdown's value from "DM" to "All". The selected player Rui Almeida is a DL among a mix of positions. Keep all player records, other filters, separate profile, editable columns, "Shortlist · Northbridge 2028", empty shortlist and "Create shortlist and add Rui" button. Keep this composition and every other feature.

@@ -24,7 +24,8 @@ For the desktop build, install the Tauri platform prerequisites and run `npm run
 - Verified with `fmlens27-test-save.fm` from FM27 27.1.1, which uses internal format **27.0.0+0**. FM24 saves and unknown internal formats are rejected with an explicit error.
 - **Asking Price** and **Market Value** show the stored FM27 valuation. The numbers match the FMRTE exports without currency conversion, so no currency symbol is assumed.
 - **Scouting details** shows height, match sharpness, condition, jadedness, morale, and international statistics when the record layout can be verified. No values are estimated from CA or PA.
-- The built-in rating presets use the original FM24 role weights with FM27 player attributes. They are not an FM27 role catalog or the game's own ratings. You can use **Rating Systems** to create your own profiles.
+- Role ratings default to **FM27 Role Highlights**, with 40 In Possession and 39 Out of Possession profiles. Open a player's **Role ratings** tab to see both highlight tiers. The FM24 models remain available as legacy choices in **Rating systems**. See the [full FM27 role catalog](docs/FM27_ROLE_RATINGS.md).
+- **FM-Arena Hybrid Rating (FM27)** is an optional preset that combines the existing FM24 match-test evidence with the FM27 role highlights. See the [hybrid scoring method](docs/FM_ARENA_HYBRID.md).
 
 ## Verify
 

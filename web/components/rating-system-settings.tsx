@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxEmpty } from '@/components/ui/combobox';
 import { api, ApiError, type Attribute, type RatingSystem, type RatingSystems, type RoleCatalog, type RoleDefinition } from '@/lib/scout-api';
-import { editRole, hybridEvidenceUrl, hybridSystemId, parseWeights, ratingCapacity, ratingModelNote, ratingSystemLabel, roleWeights, weightAttributes, weightDraft, weightGroup, weightGroups } from '@/lib/rating-systems';
+import { editRole, fm27HybridSystemId, hybridEvidenceUrl, isHybridSystem, parseWeights, ratingCapacity, ratingModelNote, ratingSystemLabel, roleWeights, weightAttributes, weightDraft, weightGroup, weightGroups } from '@/lib/rating-systems';
 import { roleLabel } from '@/lib/role-ratings';
 import { watchRatingSettingsFocus, type RatingConflict, type RatingSettingsRefresh } from '@/lib/rating-settings-refresh';
 
@@ -143,7 +143,7 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
   function openNaming(kind: Naming) {
     setError(''); setNaming(kind);
     setNewName(suggestName(kind === 'role' ? roleName : systemName,
-      kind === 'role' ? (system?.roles ?? []).filter(item => item.duty === role?.duty).map(item => item.name) : (library?.systems ?? []).map(item => item.name)));
+      kind === 'role' ? (system?.roles ?? []).filter(item => item.duty === role?.duty && item.phase === role?.phase).map(item => item.name) : (library?.systems ?? []).map(item => item.name)));
   }
   function execute(intent: Intent, current = system) {
     setError(''); setNotice('');
@@ -200,7 +200,7 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
         <DialogHeader><DialogTitle>Workspace settings</DialogTitle>
           <DialogDescription>Manage your save folder and weighted role ratings.</DialogDescription></DialogHeader>
         {library?.recovery && <div role="alert">
-          <p>Saved rating systems could not be loaded. Browsing uses FM-Arena Hybrid Rating. Your original file is unchanged.</p>
+          <p>Saved rating systems could not be loaded. Browsing uses FM27 Role Highlights. Your original file is unchanged.</p>
           <p>{library.recovery.message}</p>
           <p>Reset to back up the file and start a new library, or repair rating-systems.json in the workspace data directory and restart.</p>
           <Button variant="outline" disabled={busy} onClick={() => { setError(''); setResetOpen(true); }}>Reset rating systems</Button>
@@ -224,14 +224,17 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
                 setLibrary(next); onCatalog(next.catalog); setNotice(`${system!.name} is now active.`);
               })}>{system?.id === library?.activeSystemId ? 'Active system' : 'Use system'}</Button>
             </div>
-            {library && <p className="muted">{library.systems.filter(item => !item.builtIn).length} of {library.limits.maxCustomSystems} custom systems · up to {library.limits.maxRolesPerSystem} profiles per system, including the 85 original profiles.</p>}
+            {library && <p className="muted">{library.systems.filter(item => !item.builtIn).length} of {library.limits.maxCustomSystems} custom systems · up to {library.limits.maxRolesPerSystem} profiles per system, including its original profiles.</p>}
             {conflict && <div role="alert">
               <p>{conflict === 'deleted' ? 'This system was deleted in another window.' : 'This system was updated in another window.'} Your editor contents are preserved. Save them as a new system, or discard them and reload the saved settings.</p>
               <Button variant="outline" disabled={busy} onClick={() => { void refreshRef.current?.refresh(true); }}>Discard and reload</Button>
             </div>}
             {system && <>
               {system.builtIn && <p className="muted">Built-in preset · {ratingModelNote(system.id)} Choose New system to customize a copy.</p>}
-              {system.id === hybridSystemId && <p className="muted">An evidence-informed performance index. Goalkeepers use separate GK evidence; Consistency contributes for outfield players. Position familiarity, set-piece taking, feet, morale, and condition are separate. <a href={hybridEvidenceUrl} target="_blank" rel="noreferrer">Research and methodology</a>.</p>}
+              {isHybridSystem(system.id) && <p className="muted">
+                {system.id === fm27HybridSystemId && 'This preset uses FM27 role highlights and FM24 match-test evidence. '}
+                Goalkeepers use separate test results, and Consistency contributes for outfield players. <a href={hybridEvidenceUrl} target="_blank" rel="noreferrer">FM-Arena testing and methodology</a>.
+              </p>}
               <label className="rating-field" htmlFor="rating-system-name">System name<Input id="rating-system-name" value={systemName} maxLength={100} disabled={readOnly || system.builtIn} onChange={event => setSystemName(event.target.value)} /></label>
               <div className="rating-editor-header">
                 <label className="rating-field" htmlFor="rating-role-picker">Role and duty
@@ -252,7 +255,7 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
                   const share = Number(value) >= 0 && total > 0 && Number.isFinite(total) ? Number(value) / total * 100 : 0;
                   return <div className="weight-row" key={attribute.key}>
                     <label htmlFor={`weight-${attribute.key}`}>{attribute.label}</label>
-                    <Input id={`weight-${attribute.key}`} aria-label={`${attribute.label} weight`} type="number" min="0" step="any" value={system.id === hybridSystemId ? Number(value).toFixed(4) : value}
+                    <Input id={`weight-${attribute.key}`} aria-label={`${attribute.label} weight`} type="number" min="0" step="any" value={isHybridSystem(system.id) ? Number(value).toFixed(4) : value}
                       disabled={readOnly || system.builtIn} onChange={event => setWeights(previous => ({ ...previous, [attribute.key]: event.target.value }))} />
                     <span>{Number.isFinite(share) ? share.toFixed(1) : '—'}%</span>
                   </div>;
@@ -278,7 +281,7 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
     </Dialog>
     <AlertDialog open={resetOpen} onOpenChange={next => { if (!busy) setResetOpen(next); }}>
       <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Reset rating systems?</AlertDialogTitle>
-        <AlertDialogDescription>The original file will be backed up in the workspace data directory before a fresh library is saved. FM-Arena Hybrid Rating will stay active. Your saves and snapshots are unchanged.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogDescription>The original file will be backed up before a fresh library is saved. FM27 Role Highlights will be active. Your saves and snapshots are unchanged.</AlertDialogDescription></AlertDialogHeader>
         {error && <p className="error-text" role="alert">{error}</p>}
         <AlertDialogFooter><Button variant="outline" disabled={busy} onClick={() => setResetOpen(false)}>Cancel</Button>
           <Button disabled={busy || !library?.recovery} onClick={() => void perform(async () => {
@@ -324,7 +327,7 @@ export function RatingSystemSettings({ open, onOpenChange, attributes, onCatalog
     </Dialog>
     <AlertDialog open={deletion !== null} onOpenChange={next => { if (!next && !busy) setDeletion(null); }}>
       <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete {deletion === 'role' ? role?.name : system?.name}?</AlertDialogTitle>
-        <AlertDialogDescription>{deletion === 'role' ? 'This added role will be removed from this system.' : system?.id === library?.activeSystemId ? 'The app will switch back to FM-Arena Hybrid Rating.' : 'This custom system and its role weights will be removed.'}</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogDescription>{deletion === 'role' ? 'This added role will be removed from this system.' : system?.id === library?.activeSystemId ? 'The app will switch back to FM27 Role Highlights.' : 'This custom system and its role weights will be removed.'}</AlertDialogDescription></AlertDialogHeader>
         {error && <p className="error-text" role="alert">{error}</p>}
         {conflict && <p role="alert">This system changed in another window. Cancel and reload the saved settings before deleting.</p>}
         <AlertDialogFooter><Button variant="outline" disabled={busy} onClick={() => setDeletion(null)}>Cancel</Button>

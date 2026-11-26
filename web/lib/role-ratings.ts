@@ -1,7 +1,11 @@
-import type { RoleDefinition, RoleRating } from './scout-api.ts';
+import type { RoleDefinition, RolePhase, RoleRating } from './scout-api.ts';
 
-export const roleLabel = (role: RoleDefinition) =>
-  `${role.name} (${role.duty[0].toUpperCase()}${role.duty.slice(1)})`;
+export const phaseLabel = { ip: 'In Possession', oop: 'Out of Possession' } as const;
+export const dutyLabel = (role: RoleDefinition) => role.duty ? role.duty[0].toUpperCase() + role.duty.slice(1) : '';
+export const roleLabel = (role: RoleDefinition) => {
+  const context = role.phase ? phaseLabel[role.phase] : dutyLabel(role);
+  return context ? `${role.name} (${context})` : role.name;
+};
 
 export const formatRoleScore = (score: number | null | undefined) =>
   score == null ? '—' : score.toFixed(1);
@@ -18,7 +22,7 @@ const roleAbbreviations: Record<string, string> = {
 };
 
 export const roleAbbreviation = (role: RoleDefinition) =>
-  roleAbbreviations[role.role] ?? role.role.toUpperCase();
+  role.phase ? `${role.role.toUpperCase()} ${role.phase.toUpperCase()}` : roleAbbreviations[role.role] ?? role.role.toUpperCase();
 
 export const formatBestRole = (score: number | null | undefined, role: RoleDefinition | undefined) =>
   score == null || !role ? '—' : `${formatRoleScore(score)} (${roleAbbreviation(role)})`;
@@ -52,7 +56,7 @@ export function rankedRoles(roles: RoleDefinition[], ratings: RoleRating[], sear
   const byId = new Map(ratings.map(r => [r.roleId, r]));
   const query = search.trim().toLocaleLowerCase();
   return roles
-    .filter(role => `${roleLabel(role)} ${role.id}`.toLocaleLowerCase().includes(query))
+    .filter(role => `${roleLabel(role)} ${role.id} ${role.positions?.join(' ') ?? ''}`.toLocaleLowerCase().includes(query))
     .map(role => ({ role, rating: byId.get(role.id) }))
     .sort((a, b) =>
       (b.rating?.score ?? -1) - (a.rating?.score ?? -1) || roleLabel(a.role).localeCompare(roleLabel(b.role)),
@@ -81,6 +85,10 @@ export function eligiblePlayerRoles(roles: RoleDefinition[], positionRatings: nu
   return roles.filter(role => (role.group === 'Goalkeepers') === goalkeeper);
 }
 
+export function rolesForPhase(roles: RoleDefinition[], phase: RolePhase, position = '') {
+  return roles.filter(role => role.phase === phase && (!position || role.positions?.includes(position)));
+}
+
 export function groupedRoles(roles: RoleDefinition[], ratings: RoleRating[], search: string) {
   const groups = new Map<string, Map<string, RoleFamily>>();
   for (const row of rankedRoles(roles, ratings, '')) {
@@ -101,7 +109,7 @@ export function groupedRoles(roles: RoleDefinition[], ratings: RoleRating[], sea
       .sort((a, b) => (b.bestScore ?? -1) - (a.bestScore ?? -1) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
       .map(family => ({ ...family, rows: family.rows
         .filter(({ role }) => `${roleLabel(role)} ${role.id} ${role.group}`.toLocaleLowerCase().includes(query))
-        .sort((a, b) => dutyOrder.indexOf(a.role.duty) - dutyOrder.indexOf(b.role.duty) || a.role.id.localeCompare(b.role.id)),
+        .sort((a, b) => dutyOrder.indexOf(a.role.duty ?? '') - dutyOrder.indexOf(b.role.duty ?? '') || a.role.id.localeCompare(b.role.id)),
       }))
       .filter(family => family.rows.length),
   }))

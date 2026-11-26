@@ -1,6 +1,7 @@
 use fm_savelens_backend::{
     rating_systems::{
-        allowed_attribute, validate_roles, RatingStore, BUILTIN, BUILTIN_ID, DEFAULT_ID, HYBRID,
+        allowed_attribute, validate_roles, RatingStore, BUILTIN, BUILTIN_ID, DEFAULT_ID, FM27,
+        HYBRID,
     },
     roles::ROLES,
     service,
@@ -9,7 +10,7 @@ use serde_json::{json, Value};
 use std::fs;
 
 fn extra_roles(count: usize) -> Vec<fm_savelens_backend::roles::Role> {
-    let mut roles = BUILTIN.roles.clone();
+    let mut roles = FM27.roles.clone();
     while roles.len() < count {
         let mut added = roles[0].clone();
         added.id = format!("custom-{}", uuid::Uuid::new_v4());
@@ -98,7 +99,7 @@ fn role_identifiers_source_metadata_and_preset_names_are_validated() {
     }
     let mut store = RatingStore::default();
     let custom = store.create(&json!({"name":"Custom"})).unwrap();
-    for preset in [&*BUILTIN, &*HYBRID] {
+    for preset in [&*FM27, &*BUILTIN, &*HYBRID] {
         for name in [
             preset.name.to_uppercase(),
             format!("  {}  ", preset.name.to_lowercase()),
@@ -118,7 +119,7 @@ async fn corrupt_and_incompatible_libraries_start_read_only_until_backed_up_and_
     valid.create(&json!({"name":"Saved"})).unwrap();
     let value = serde_json::to_value(&valid).unwrap();
     let mut version = value.clone();
-    version["schemaVersion"] = json!(2);
+    version["schemaVersion"] = json!(3);
     let mut invalid = value.clone();
     invalid["systems"][0]["roles"] = json!([]);
     let mut unknown = value.clone();
@@ -151,7 +152,7 @@ async fn corrupt_and_incompatible_libraries_start_read_only_until_backed_up_and_
         .await;
         assert!(library["recovery"]["message"].is_string());
         assert_eq!(library["activeSystemId"], DEFAULT_ID);
-        assert_eq!(library["systems"].as_array().unwrap().len(), 2);
+        assert_eq!(library["systems"].as_array().unwrap().len(), 4);
         assert_eq!(
             library["limits"],
             json!({"maxCustomSystems":32,"maxRolesPerSystem":128})
@@ -378,11 +379,11 @@ fn copies_are_independent_and_persist_the_active_system_without_touching_setting
         )
         .unwrap();
     assert_eq!(updated.revision, 2);
-    assert_eq!(updated.roles.len(), 86);
-    assert_eq!(store.find(&second.id).unwrap().roles.len(), 85);
+    assert_eq!(updated.roles.len(), 80);
+    assert_eq!(store.find(&second.id).unwrap().roles.len(), 79);
     assert_eq!(
         serde_json::to_value(&store.find(&second.id).unwrap().roles).unwrap(),
-        serde_json::to_value(&HYBRID.roles).unwrap()
+        serde_json::to_value(&FM27.roles).unwrap()
     );
     assert!(store.create(&json!({"name":" MY SYSTEM "})).is_err());
     assert!(store
@@ -396,7 +397,7 @@ fn copies_are_independent_and_persist_the_active_system_without_touching_setting
     store.persist(dir.path()).unwrap();
     let mut loaded = RatingStore::load(dir.path()).unwrap();
     assert_eq!(loaded.active().id, first.id);
-    assert_eq!(loaded.active().roles.len(), 86);
+    assert_eq!(loaded.active().roles.len(), 80);
     let retained = loaded
         .active()
         .roles
@@ -410,7 +411,7 @@ fn copies_are_independent_and_persist_the_active_system_without_touching_setting
             &json!({"name":first.name,"revision":2,"roles":retained}),
         )
         .unwrap();
-    assert_eq!(without_added_role.roles.len(), 85);
+    assert_eq!(without_added_role.roles.len(), 79);
     assert_eq!(
         without_added_role.roles[0].weights.as_ref().unwrap()["consistency"],
         1.25
@@ -448,66 +449,76 @@ async fn request(
 
 #[tokio::test]
 async fn hybrid_api_lists_protects_activates_and_copies_the_new_preset() {
-    use fm_savelens_backend::{hybrid, rating_systems::HYBRID};
-    const GET: reqwest::Method = reqwest::Method::GET;
-    const POST: reqwest::Method = reqwest::Method::POST;
-    const PUT: reqwest::Method = reqwest::Method::PUT;
-    const DELETE: reqwest::Method = reqwest::Method::DELETE;
-    let dir = tempfile::tempdir().unwrap();
-    let server = service::start(0, dir.path()).await.unwrap();
-    let client = reqwest::Client::new();
-    let url = server.url();
-    let endpoint = format!("/rating-systems/{}", hybrid::SYSTEM_ID);
-    let definition = request(&client, &url, GET, &endpoint, None, 200).await;
-    assert_eq!(definition["roles"].as_array().unwrap().len(), 85);
-    assert_eq!(definition["builtIn"], true);
-    request(
-        &client,
-        &url,
-        PUT,
-        &endpoint,
-        Some(json!({"name":"Changed","revision":1})),
-        400,
-    )
-    .await;
-    request(&client, &url, DELETE, &endpoint, None, 400).await;
-    let active = request(
-        &client,
-        &url,
-        PUT,
-        "/rating-systems/active",
-        Some(json!({"systemId":hybrid::SYSTEM_ID})),
-        200,
-    )
-    .await;
-    assert_eq!(active["catalog"]["modelVersion"], hybrid::MODEL_VERSION);
-    assert!(active["catalog"].get("keyWeight").is_none());
-    assert_eq!(
-        request(&client, &url, GET, "/roles", None, 200).await,
-        HYBRID.catalog()
-    );
-    let copy = request(
-        &client,
-        &url,
-        POST,
-        "/rating-systems",
-        Some(json!({"name":"Hybrid copy","sourceId":hybrid::SYSTEM_ID})),
-        201,
-    )
-    .await;
-    assert_eq!(copy["roles"], definition["roles"]);
-    assert_eq!(copy["builtIn"], false);
-    assert_eq!(
-        request(&client, &url, GET, "/rating-systems", None, 200).await["activeSystemId"],
-        hybrid::SYSTEM_ID
-    );
-    server.shutdown().await.unwrap();
-    let server = service::start(0, dir.path()).await.unwrap();
-    assert_eq!(
-        request(&client, &server.url(), GET, "/roles", None, 200).await["systemId"],
-        hybrid::SYSTEM_ID
-    );
-    server.shutdown().await.unwrap();
+    use fm_savelens_backend::{
+        hybrid,
+        rating_systems::{FM27_HYBRID, HYBRID},
+    };
+    for (preset, model, version, count) in [
+        (&*HYBRID, hybrid::MODEL_VERSION, "FM24", 85),
+        (&*FM27_HYBRID, hybrid::FM27_MODEL_VERSION, "FM27", 79),
+    ] {
+        const GET: reqwest::Method = reqwest::Method::GET;
+        const POST: reqwest::Method = reqwest::Method::POST;
+        const PUT: reqwest::Method = reqwest::Method::PUT;
+        const DELETE: reqwest::Method = reqwest::Method::DELETE;
+        let dir = tempfile::tempdir().unwrap();
+        let server = service::start(0, dir.path()).await.unwrap();
+        let client = reqwest::Client::new();
+        let url = server.url();
+        let endpoint = format!("/rating-systems/{}", preset.id);
+        let definition = request(&client, &url, GET, &endpoint, None, 200).await;
+        assert_eq!(definition["roles"].as_array().unwrap().len(), count);
+        assert_eq!(definition["builtIn"], true);
+        request(
+            &client,
+            &url,
+            PUT,
+            &endpoint,
+            Some(json!({"name":"Changed","revision":1})),
+            400,
+        )
+        .await;
+        request(&client, &url, DELETE, &endpoint, None, 400).await;
+        let active = request(
+            &client,
+            &url,
+            PUT,
+            "/rating-systems/active",
+            Some(json!({"systemId":preset.id})),
+            200,
+        )
+        .await;
+        assert_eq!(active["catalog"]["modelVersion"], model);
+        assert_eq!(active["catalog"]["gameVersion"], version);
+        assert_eq!(active["catalog"]["evidenceGameVersion"], "FM24");
+        assert!(active["catalog"].get("keyWeight").is_none());
+        assert_eq!(
+            request(&client, &url, GET, "/roles", None, 200).await,
+            preset.catalog()
+        );
+        let copy = request(
+            &client,
+            &url,
+            POST,
+            "/rating-systems",
+            Some(json!({"name":"Hybrid copy","sourceId":preset.id})),
+            201,
+        )
+        .await;
+        assert_eq!(copy["roles"], definition["roles"]);
+        assert_eq!(copy["builtIn"], false);
+        assert_eq!(
+            request(&client, &url, GET, "/rating-systems", None, 200).await["activeSystemId"],
+            preset.id
+        );
+        server.shutdown().await.unwrap();
+        let server = service::start(0, dir.path()).await.unwrap();
+        assert_eq!(
+            request(&client, &server.url(), GET, "/roles", None, 200).await["systemId"],
+            preset.id
+        );
+        server.shutdown().await.unwrap();
+    }
 }
 
 #[tokio::test]
@@ -522,7 +533,7 @@ async fn api_handles_complete_catalogs_conflicts_restart_and_atomic_write_failur
     let url = server.url();
     let list = request(&client, &url, GET, "/rating-systems", None, 200).await;
     assert_eq!(list["activeSystemId"], DEFAULT_ID);
-    assert_eq!(list["catalog"]["roles"].as_array().unwrap().len(), 85);
+    assert_eq!(list["catalog"]["roles"].as_array().unwrap().len(), 79);
     // An unwritable destination must not publish the proposed state in memory.
     let path = dir.path().join("rating-systems.json");
     fs::create_dir(&path).unwrap();
@@ -540,10 +551,10 @@ async fn api_handles_complete_catalogs_conflicts_restart_and_atomic_write_failur
             .as_array()
             .unwrap()
             .len(),
-        2
+        4
     );
     fs::remove_dir(&path).unwrap();
-    let mut roles = BUILTIN.roles.clone();
+    let mut roles = FM27.roles.clone();
     for role in &mut roles {
         role.weights = Some(
             fm_savelens_backend::parser::CATALOG

@@ -1,0 +1,2431 @@
+{
+  "version": "fm27-roles-1",
+  "modelVersion": "key2-preferable1-v1",
+  "gameVersion": "FM27",
+  "keyWeight": 2,
+  "preferableWeight": 1,
+  "scale": 100,
+  "sourceMatrixSha256": "d951f9b93faa7da09c7cf1fa5f820ff39564eeeb370ae49554df639d83e0a78e",
+  "sources": [
+    {
+      "id": "screenshots",
+      "title": "ElectroHugin FM27 in-game screenshot transcription",
+      "url": "https://github.com/ElectroHugin/FM-Player-Analyzer/blob/126c97007946604b4e83bb6c089b473442581753/desktop/data/fm27/rollen-fm27.csv"
+    },
+    {
+      "id": "positions",
+      "title": "In-game abbreviations and position slots",
+      "url": "https://github.com/ElectroHugin/FM-Player-Analyzer/blob/126c97007946604b4e83bb6c089b473442581753/desktop/data/fm27/rollen-kuerzel-fm27.csv"
+    },
+    {
+      "id": "installed-labels",
+      "title": "Touchline FM role names and phases from installed FM27 UI resources",
+      "url": "https://touchlinefm.com/tactics"
+    },
+    {
+      "id": "phase-system",
+      "title": "Sports Interactive on replacing duties with possession-phase roles",
+      "url": "https://www.footballmanager.com/fm26/features/possession-out-possession-fm26s-new-tactical-evolution"
+    }
+  ],
+  "roles": [
+    {
+      "id": "bgk-ip",
+      "role": "bgk",
+      "name": "Ball-Playing Goalkeeper",
+      "phase": "ip",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "kicking",
+        "positioning",
+        "reflexes",
+        "agility",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "passing",
+        "throwing",
+        "anticipation",
+        "decisions",
+        "oneOnOnes",
+        "eccentricity",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "BGK IP"
+    },
+    {
+      "id": "gk-ip",
+      "role": "gk",
+      "name": "Goalkeeper",
+      "phase": "ip",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "positioning",
+        "reflexes",
+        "agility",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "kicking",
+        "throwing",
+        "anticipation",
+        "decisions",
+        "oneOnOnes"
+      ],
+      "source": "screenshots",
+      "sourceRole": "GK IP"
+    },
+    {
+      "id": "ngk-ip",
+      "role": "ngk",
+      "name": "No-Nonsense Goalkeeper",
+      "phase": "ip",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "positioning",
+        "reflexes",
+        "agility",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "decisions",
+        "oneOnOnes"
+      ],
+      "source": "screenshots",
+      "sourceRole": "NGK IP"
+    },
+    {
+      "id": "acb-ip",
+      "role": "acb",
+      "name": "Advanced Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "passing",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "technique",
+        "teamwork",
+        "strength",
+        "jumpingReach",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "vision",
+        "firstTouch",
+        "stamina",
+        "pace",
+        "bravery",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "ACB IP"
+    },
+    {
+      "id": "ap-ip",
+      "role": "ap",
+      "name": "Advanced Playmaker",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC",
+        "AMC"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "dribbling",
+        "anticipation",
+        "flair",
+        "acceleration",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "AP IP"
+    },
+    {
+      "id": "awb-ip",
+      "role": "awb",
+      "name": "Advanced Wing-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "dribbling",
+        "offTheBall",
+        "technique",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "pace",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "passing",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "firstTouch",
+        "flair",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "AWB IP"
+    },
+    {
+      "id": "am-ip",
+      "role": "am",
+      "name": "Attacking Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC",
+        "AMC"
+      ],
+      "keyAttributes": [
+        "longShots",
+        "offTheBall",
+        "passing",
+        "firstTouch",
+        "technique",
+        "flair",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "dribbling",
+        "finishing",
+        "vision",
+        "anticipation",
+        "decisions",
+        "acceleration",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "AM IP"
+    },
+    {
+      "id": "bcb-ip",
+      "role": "bcb",
+      "name": "Ball-Playing Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "passing",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "pace",
+        "bravery",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "BCB IP"
+    },
+    {
+      "id": "bbm-ip",
+      "role": "bbm",
+      "name": "Box-To-Box Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "passing",
+        "tackling",
+        "teamwork",
+        "workRate",
+        "stamina"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "finishing",
+        "longShots",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "firstTouch",
+        "technique",
+        "acceleration",
+        "strength",
+        "pace",
+        "balance",
+        "aggression",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "BBM IP"
+    },
+    {
+      "id": "bbp-ip",
+      "role": "bbp",
+      "name": "Box-To-Box Playmaker",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "longShots",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "acceleration",
+        "pace",
+        "balance",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "BBP IP"
+    },
+    {
+      "id": "cm-ip",
+      "role": "cm",
+      "name": "Central Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "passing",
+        "tackling",
+        "decisions",
+        "firstTouch",
+        "teamwork"
+      ],
+      "preferableAttributes": [
+        "offTheBall",
+        "vision",
+        "anticipation",
+        "positioning",
+        "technique",
+        "workRate",
+        "stamina",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CM IP"
+    },
+    {
+      "id": "cfd-ip",
+      "role": "cfd",
+      "name": "Centre Forward",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "finishing",
+        "heading",
+        "offTheBall",
+        "firstTouch",
+        "technique",
+        "acceleration",
+        "strength",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "passing",
+        "anticipation",
+        "decisions",
+        "pace",
+        "jumpingReach",
+        "balance",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CFD IP"
+    },
+    {
+      "id": "cb-ip",
+      "role": "cb",
+      "name": "Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "pace",
+        "bravery",
+        "aggression",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CB IP"
+    },
+    {
+      "id": "chf-ip",
+      "role": "chf",
+      "name": "Channel Forward",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "finishing",
+        "offTheBall",
+        "firstTouch",
+        "technique",
+        "workRate",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "heading",
+        "passing",
+        "anticipation",
+        "decisions",
+        "stamina",
+        "pace",
+        "balance",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CHF IP"
+    },
+    {
+      "id": "chm-ip",
+      "role": "chm",
+      "name": "Channel Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC",
+        "AMC"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "offTheBall",
+        "passing",
+        "firstTouch",
+        "technique",
+        "workRate",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "longShots",
+        "vision",
+        "anticipation",
+        "decisions",
+        "flair",
+        "stamina",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CHM IP"
+    },
+    {
+      "id": "dlf-ip",
+      "role": "dlf",
+      "name": "Deep-Lying Forward",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "finishing",
+        "offTheBall",
+        "firstTouch",
+        "technique",
+        "strength",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "passing",
+        "vision",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "DLF IP"
+    },
+    {
+      "id": "dlp-ip",
+      "role": "dlp",
+      "name": "Deep-Lying Playmaker",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "workRate",
+        "stamina",
+        "balance",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "DLP IP"
+    },
+    {
+      "id": "dm-ip",
+      "role": "dm",
+      "name": "Defensive Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "passing",
+        "decisions",
+        "firstTouch",
+        "workRate",
+        "strength",
+        "stamina",
+        "aggression",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "DM IP"
+    },
+    {
+      "id": "f9-ip",
+      "role": "f9",
+      "name": "False Nine",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "offTheBall",
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "finishing",
+        "anticipation",
+        "flair",
+        "balance",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "F9 IP"
+    },
+    {
+      "id": "fr-ip",
+      "role": "fr",
+      "name": "Free Role",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "longShots",
+        "offTheBall",
+        "passing",
+        "vision",
+        "firstTouch",
+        "technique",
+        "flair",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "finishing",
+        "anticipation",
+        "decisions",
+        "acceleration",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "FR IP"
+    },
+    {
+      "id": "fb-ip",
+      "role": "fb",
+      "name": "Full-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "acceleration",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "dribbling",
+        "passing",
+        "decisions",
+        "technique",
+        "workRate",
+        "stamina",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "FB IP"
+    },
+    {
+      "id": "hb-ip",
+      "role": "hb",
+      "name": "Half Back",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "strength",
+        "jumpingReach",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "passing",
+        "decisions",
+        "firstTouch",
+        "workRate",
+        "stamina",
+        "bravery",
+        "aggression",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "HB IP"
+    },
+    {
+      "id": "if-ip",
+      "role": "if",
+      "name": "Inside Forward",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "offTheBall",
+        "anticipation",
+        "firstTouch",
+        "technique",
+        "acceleration",
+        "agility",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "finishing",
+        "longShots",
+        "passing",
+        "vision",
+        "flair",
+        "workRate",
+        "stamina",
+        "pace",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "IF IP"
+    },
+    {
+      "id": "ifb-ip",
+      "role": "ifb",
+      "name": "Inside Full-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "decisions",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "pace",
+        "jumpingReach",
+        "bravery",
+        "aggression",
+        "agility",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "IFB IP"
+    },
+    {
+      "id": "iwb-ip",
+      "role": "iwb",
+      "name": "Inside Wing-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR",
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "passing",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "teamwork",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "firstTouch",
+        "technique",
+        "workRate",
+        "stamina",
+        "pace",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "IWB IP"
+    },
+    {
+      "id": "iw-ip",
+      "role": "iw",
+      "name": "Inside Winger",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR",
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "acceleration",
+        "agility",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "longShots",
+        "offTheBall",
+        "passing",
+        "vision",
+        "anticipation",
+        "flair",
+        "workRate",
+        "stamina",
+        "pace",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "IW IP"
+    },
+    {
+      "id": "mpm-ip",
+      "role": "mpm",
+      "name": "Midfield Playmaker",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "flair",
+        "workRate",
+        "stamina",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "MPM IP"
+    },
+    {
+      "id": "ncb-ip",
+      "role": "ncb",
+      "name": "No-Nonsense Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "pace",
+        "bravery",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "NCB IP"
+    },
+    {
+      "id": "ocb-ip",
+      "role": "ocb",
+      "name": "Overlapping Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "workRate",
+        "strength",
+        "stamina",
+        "pace",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "offTheBall",
+        "decisions",
+        "positioning",
+        "technique",
+        "acceleration",
+        "bravery",
+        "aggression",
+        "agility",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "OCB IP"
+    },
+    {
+      "id": "pwb-ip",
+      "role": "pwb",
+      "name": "Playmaking Wing-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR",
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "passing",
+        "tackling",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "dribbling",
+        "marking",
+        "offTheBall",
+        "anticipation",
+        "positioning",
+        "workRate",
+        "stamina",
+        "pace",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PWB IP"
+    },
+    {
+      "id": "pw-ip",
+      "role": "pw",
+      "name": "Playmaking Winger",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR",
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "dribbling",
+        "offTheBall",
+        "passing",
+        "vision",
+        "decisions",
+        "firstTouch",
+        "technique",
+        "teamwork",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "flair",
+        "workRate",
+        "stamina",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PW IP"
+    },
+    {
+      "id": "p-ip",
+      "role": "p",
+      "name": "Poacher",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "finishing",
+        "heading",
+        "offTheBall",
+        "anticipation",
+        "acceleration",
+        "composure",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "firstTouch",
+        "technique",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "P IP"
+    },
+    {
+      "id": "ss-ip",
+      "role": "ss",
+      "name": "Second Striker",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "finishing",
+        "offTheBall",
+        "anticipation",
+        "firstTouch",
+        "acceleration",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "longShots",
+        "passing",
+        "decisions",
+        "technique",
+        "workRate",
+        "stamina",
+        "pace",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SS IP"
+    },
+    {
+      "id": "tf-ip",
+      "role": "tf",
+      "name": "Target Forward",
+      "phase": "ip",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "finishing",
+        "heading",
+        "offTheBall",
+        "strength",
+        "jumpingReach",
+        "balance",
+        "bravery",
+        "aggression",
+        "composure"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "decisions",
+        "firstTouch",
+        "teamwork"
+      ],
+      "source": "screenshots",
+      "sourceRole": "TF IP"
+    },
+    {
+      "id": "wcm-ip",
+      "role": "wcm",
+      "name": "Wide Central Midfielder",
+      "phase": "ip",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "passing",
+        "tackling",
+        "decisions",
+        "firstTouch",
+        "teamwork"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "dribbling",
+        "offTheBall",
+        "vision",
+        "anticipation",
+        "positioning",
+        "technique",
+        "workRate",
+        "stamina",
+        "agility",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WCM IP"
+    },
+    {
+      "id": "wcb-ip",
+      "role": "wcb",
+      "name": "Wide Centre-Back",
+      "phase": "ip",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "decisions",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "pace",
+        "bravery",
+        "aggression",
+        "agility",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WCB IP"
+    },
+    {
+      "id": "wfd-ip",
+      "role": "wfd",
+      "name": "Wide Forward",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "dribbling",
+        "offTheBall",
+        "anticipation",
+        "firstTouch",
+        "technique",
+        "acceleration",
+        "pace",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "crossing",
+        "finishing",
+        "passing",
+        "flair",
+        "workRate",
+        "stamina",
+        "balance",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WFD IP"
+    },
+    {
+      "id": "wm-ip",
+      "role": "wm",
+      "name": "Wide Midfielder",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "passing",
+        "decisions",
+        "technique",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "pace"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "offTheBall",
+        "vision",
+        "anticipation",
+        "firstTouch",
+        "acceleration",
+        "agility",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WM IP"
+    },
+    {
+      "id": "wb-ip",
+      "role": "wb",
+      "name": "Wing-Back",
+      "phase": "ip",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR",
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "marking",
+        "tackling",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "pace"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "offTheBall",
+        "passing",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "firstTouch",
+        "technique",
+        "balance",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WB IP"
+    },
+    {
+      "id": "w-ip",
+      "role": "w",
+      "name": "Winger",
+      "phase": "ip",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR",
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "crossing",
+        "dribbling",
+        "technique",
+        "teamwork",
+        "acceleration",
+        "pace",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "offTheBall",
+        "passing",
+        "anticipation",
+        "firstTouch",
+        "flair",
+        "workRate",
+        "stamina",
+        "balance"
+      ],
+      "source": "screenshots",
+      "sourceRole": "W IP"
+    },
+    {
+      "id": "gk-oop",
+      "role": "gk",
+      "name": "Goalkeeper",
+      "phase": "oop",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "positioning",
+        "reflexes",
+        "agility",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "decisions",
+        "oneOnOnes",
+        "rushingOut"
+      ],
+      "source": "screenshots",
+      "sourceRole": "GK OOP"
+    },
+    {
+      "id": "lhk-oop",
+      "role": "lhk",
+      "name": "Line-Holding Goalkeeper",
+      "phase": "oop",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "positioning",
+        "reflexes",
+        "agility",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "decisions",
+        "oneOnOnes"
+      ],
+      "source": "screenshots",
+      "sourceRole": "LHK OOP"
+    },
+    {
+      "id": "sk-oop",
+      "role": "sk",
+      "name": "Sweeper Keeper",
+      "phase": "oop",
+      "group": "Goalkeepers",
+      "positions": [
+        "GK"
+      ],
+      "keyAttributes": [
+        "handling",
+        "aerialReach",
+        "commandOfArea",
+        "communication",
+        "anticipation",
+        "decisions",
+        "oneOnOnes",
+        "reflexes",
+        "rushingOut",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "positioning",
+        "eccentricity",
+        "acceleration",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SK OOP"
+    },
+    {
+      "id": "am-oop",
+      "role": "am",
+      "name": "Attacking Midfielder",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "workRate"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "teamwork",
+        "stamina",
+        "aggression"
+      ],
+      "source": "screenshots",
+      "sourceRole": "AM OOP"
+    },
+    {
+      "id": "cm-oop",
+      "role": "cm",
+      "name": "Central Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "tackling",
+        "decisions",
+        "teamwork",
+        "workRate"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "anticipation",
+        "positioning",
+        "stamina",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CM OOP"
+    },
+    {
+      "id": "oam-oop",
+      "role": "oam",
+      "name": "Central Outlet Attacking Midfielder",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "balance",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "firstTouch",
+        "strength",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "OAM OOP"
+    },
+    {
+      "id": "ocf-oop",
+      "role": "ocf",
+      "name": "Central Outlet Centre Forward",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "balance",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "firstTouch",
+        "strength",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "OCF OOP"
+    },
+    {
+      "id": "cfd-oop",
+      "role": "cfd",
+      "name": "Centre Forward",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "workRate"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "teamwork",
+        "stamina",
+        "aggression"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CFD OOP"
+    },
+    {
+      "id": "cb-oop",
+      "role": "cb",
+      "name": "Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "pace",
+        "bravery",
+        "aggression",
+        "composure",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CB OOP"
+    },
+    {
+      "id": "ccb-oop",
+      "role": "ccb",
+      "name": "Covering Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "strength",
+        "pace",
+        "jumpingReach",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "acceleration",
+        "bravery"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CCB OOP"
+    },
+    {
+      "id": "cwd-oop",
+      "role": "cwd",
+      "name": "Covering Wide Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "strength",
+        "pace",
+        "jumpingReach",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "acceleration",
+        "bravery",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "CWD OOP"
+    },
+    {
+      "id": "dm-oop",
+      "role": "dm",
+      "name": "Defensive Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "teamwork",
+        "workRate"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "strength",
+        "stamina",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "DM OOP"
+    },
+    {
+      "id": "ddm-oop",
+      "role": "ddm",
+      "name": "Dropping Defensive Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "teamwork",
+        "workRate",
+        "strength",
+        "jumpingReach",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "stamina",
+        "aggression"
+      ],
+      "source": "screenshots",
+      "sourceRole": "DDM OOP"
+    },
+    {
+      "id": "fb-oop",
+      "role": "fb",
+      "name": "Full-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "acceleration"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "workRate",
+        "stamina",
+        "pace",
+        "aggression",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "FB OOP"
+    },
+    {
+      "id": "hfb-oop",
+      "role": "hfb",
+      "name": "Holding Full-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "acceleration",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "teamwork",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "HFB OOP"
+    },
+    {
+      "id": "hwb-oop",
+      "role": "hwb",
+      "name": "Holding Wing-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "acceleration",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "teamwork",
+        "stamina",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "HWB OOP"
+    },
+    {
+      "id": "iow-oop",
+      "role": "iow",
+      "name": "Inside Outlet Winger",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "balance",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "marking",
+        "firstTouch",
+        "acceleration",
+        "strength",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "IOW OOP"
+    },
+    {
+      "id": "pcm-oop",
+      "role": "pcm",
+      "name": "Pressing Central Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "tackling",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "positioning",
+        "strength",
+        "pace",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PCM OOP"
+    },
+    {
+      "id": "pdm-oop",
+      "role": "pdm",
+      "name": "Pressing Defensive Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "strength",
+        "pace",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PDM OOP"
+    },
+    {
+      "id": "pfb-oop",
+      "role": "pfb",
+      "name": "Pressing Full-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "DL",
+        "DR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "stamina",
+        "pace",
+        "bravery",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PFB OOP"
+    },
+    {
+      "id": "pwb-oop",
+      "role": "pwb",
+      "name": "Pressing Wing-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "pace",
+        "bravery",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "PWB OOP"
+    },
+    {
+      "id": "scm-oop",
+      "role": "scm",
+      "name": "Screening Central Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "decisions",
+        "positioning",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "teamwork",
+        "workRate",
+        "stamina"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SCM OOP"
+    },
+    {
+      "id": "sdm-oop",
+      "role": "sdm",
+      "name": "Screening Defensive Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "teamwork",
+        "workRate",
+        "strength",
+        "stamina"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SDM OOP"
+    },
+    {
+      "id": "sam-oop",
+      "role": "sam",
+      "name": "Splitting Outlet Attacking Midfielder",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "pace",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "firstTouch",
+        "acceleration",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SAM OOP"
+    },
+    {
+      "id": "scf-oop",
+      "role": "scf",
+      "name": "Splitting Outlet Centre Forward",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "pace",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "firstTouch",
+        "acceleration",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SCF OOP"
+    },
+    {
+      "id": "scb-oop",
+      "role": "scb",
+      "name": "Stopping Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach",
+        "bravery",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "pace",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SCB OOP"
+    },
+    {
+      "id": "swd-oop",
+      "role": "swd",
+      "name": "Stopping Wide Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach",
+        "bravery",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "acceleration",
+        "pace",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "SWD OOP"
+    },
+    {
+      "id": "tam-oop",
+      "role": "tam",
+      "name": "Tracking Attacking Midfielder",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "AMC"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "positioning"
+      ],
+      "source": "screenshots",
+      "sourceRole": "TAM OOP"
+    },
+    {
+      "id": "tcf-oop",
+      "role": "tcf",
+      "name": "Tracking Centre Forward",
+      "phase": "oop",
+      "group": "Attacking midfielders and forwards",
+      "positions": [
+        "ST"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "positioning"
+      ],
+      "source": "screenshots",
+      "sourceRole": "TCF OOP"
+    },
+    {
+      "id": "twm-oop",
+      "role": "twm",
+      "name": "Tracking Wide Midfielder",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "tackling",
+        "positioning",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "TWM OOP"
+    },
+    {
+      "id": "tw-oop",
+      "role": "tw",
+      "name": "Tracking Winger",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "acceleration",
+        "stamina",
+        "aggression"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "tackling",
+        "positioning",
+        "pace",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "TW OOP"
+    },
+    {
+      "id": "wcb-oop",
+      "role": "wcb",
+      "name": "Wide Centre-Back",
+      "phase": "oop",
+      "group": "Central defenders",
+      "positions": [
+        "DC"
+      ],
+      "keyAttributes": [
+        "heading",
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "strength",
+        "jumpingReach"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "acceleration",
+        "pace",
+        "bravery",
+        "aggression",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WCB OOP"
+    },
+    {
+      "id": "wcm-oop",
+      "role": "wcm",
+      "name": "Wide Covering Central Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "MC"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "anticipation",
+        "positioning",
+        "pace",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WCM OOP"
+    },
+    {
+      "id": "wdm-oop",
+      "role": "wdm",
+      "name": "Wide Covering Defensive Midfielder",
+      "phase": "oop",
+      "group": "Central and defensive midfielders",
+      "positions": [
+        "DM"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "decisions",
+        "positioning",
+        "teamwork",
+        "workRate",
+        "stamina",
+        "agility"
+      ],
+      "preferableAttributes": [
+        "strength",
+        "pace",
+        "aggression",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WDM OOP"
+    },
+    {
+      "id": "wmf-oop",
+      "role": "wmf",
+      "name": "Wide Midfielder",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR"
+      ],
+      "keyAttributes": [
+        "decisions",
+        "teamwork",
+        "workRate",
+        "acceleration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "anticipation",
+        "stamina",
+        "pace",
+        "aggression",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WMF OOP"
+    },
+    {
+      "id": "owm-oop",
+      "role": "owm",
+      "name": "Wide Outlet Wide Midfielder",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "ML",
+        "MR"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "pace",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "marking",
+        "firstTouch",
+        "acceleration",
+        "agility",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "OWM OOP"
+    },
+    {
+      "id": "wow-oop",
+      "role": "wow",
+      "name": "Wide Outlet Winger",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "offTheBall",
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "pace",
+        "concentration"
+      ],
+      "preferableAttributes": [
+        "dribbling",
+        "marking",
+        "firstTouch",
+        "acceleration",
+        "agility",
+        "composure"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WOW OOP"
+    },
+    {
+      "id": "wb-oop",
+      "role": "wb",
+      "name": "Wing-Back",
+      "phase": "oop",
+      "group": "Full-backs and wing-backs",
+      "positions": [
+        "WBL",
+        "WBR"
+      ],
+      "keyAttributes": [
+        "marking",
+        "tackling",
+        "anticipation",
+        "positioning",
+        "teamwork",
+        "acceleration",
+        "stamina"
+      ],
+      "preferableAttributes": [
+        "decisions",
+        "workRate",
+        "pace",
+        "aggression",
+        "agility",
+        "concentration"
+      ],
+      "source": "screenshots",
+      "sourceRole": "WB OOP"
+    },
+    {
+      "id": "w-oop",
+      "role": "w",
+      "name": "Winger",
+      "phase": "oop",
+      "group": "Wide roles",
+      "positions": [
+        "AML",
+        "AMR"
+      ],
+      "keyAttributes": [
+        "anticipation",
+        "decisions",
+        "teamwork",
+        "workRate",
+        "acceleration"
+      ],
+      "preferableAttributes": [
+        "marking",
+        "offTheBall",
+        "stamina",
+        "pace",
+        "aggression",
+        "agility"
+      ],
+      "source": "screenshots",
+      "sourceRole": "W OOP"
+    }
+  ]
+}

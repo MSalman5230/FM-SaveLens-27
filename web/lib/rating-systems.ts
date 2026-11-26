@@ -1,8 +1,10 @@
 import type { Attribute, RatingIdentity, RatingSystem, RatingSystems, RoleCatalog, RoleDefinition } from './scout-api.ts';
 import { normalizeColumns, playerColumns, resolveColumnSort } from './player-columns.ts';
 import { playerQuery } from './role-ratings.ts';
+import { reconcileRoleFilter } from './role-filter.ts';
 
 export const builtinSystemId = 'role-highlighted-rating';
+export const fm27SystemId = 'fm27-role-highlights';
 export function ratingCapacity(library: RatingSystems | null, system: RatingSystem | null) {
   const writable = !!library && !library.recovery;
   return {
@@ -11,8 +13,10 @@ export function ratingCapacity(library: RatingSystems | null, system: RatingSyst
   };
 }
 export const hybridSystemId = 'fm-arena-hybrid-rating';
+export const fm27HybridSystemId = 'fm27-fm-arena-hybrid-rating';
 export const hybridEvidenceUrl = 'https://fm-arena.com/thread/14009-attribute-testing-football-manager-24/';
-export const ratingModel = (systemId: string) => systemId === builtinSystemId ? 'highlighted' : systemId === hybridSystemId ? 'hybrid' : 'custom';
+export const isHybridSystem = (systemId: string) => systemId === hybridSystemId || systemId === fm27HybridSystemId;
+export const ratingModel = (systemId: string) => [builtinSystemId, fm27SystemId].includes(systemId) ? 'highlighted' : isHybridSystem(systemId) ? 'hybrid' : 'custom';
 export const ratingModelNote = (systemId: string) => {
   switch (ratingModel(systemId)) {
     case 'highlighted': return 'Key attributes count twice; preferable attributes count once.';
@@ -20,7 +24,8 @@ export const ratingModelNote = (systemId: string) => {
     default: return 'Ratings use your saved attribute weights.';
   }
 };
-export const ratingSystemLabel = (system: Pick<RatingSystem, 'name' | 'builtIn'>) => `${system.name} · ${system.builtIn ? 'Built-in' : 'Custom'}`;
+export const ratingSystemLabel = (system: Pick<RatingSystem, 'name' | 'builtIn'> & { gameVersion?: string }) =>
+  `${system.name} · ${system.gameVersion === 'FM24' ? 'FM24 legacy · ' : ''}${system.builtIn ? 'Built-in' : 'Custom'}`;
 export const weightGroups = ['Technical', 'Mental', 'Physical', 'Goalkeeping', 'Feet', 'Consistency'];
 export const weightGroup = (attribute: Attribute) => attribute.key === 'consistency' ? 'Consistency' : attribute.group;
 export const weightAttributes = (attributes: Attribute[]) => attributes.filter(attribute =>
@@ -38,9 +43,12 @@ export const ratingParams = (catalog: RatingIdentity | null) => catalog
 /** The table and browser tools must describe exactly the same rated view. */
 export function playerSearchQuery(
   filters: Record<string, string>, sort: string, direction: string, page: number, limit: string,
-  roles: string[], bestRole: boolean, identity: RatingIdentity | null,
+  roles: string[], bestRole: boolean, identity: RatingIdentity | null, attributes: string[] = [], phaseFits = false,
 ) {
-  return [playerQuery(filters, sort, direction, page, limit, roles, bestRole), ratingParams(identity)].filter(Boolean).join('&');
+  return [playerQuery(filters, sort, direction, page, limit, roles, bestRole), ratingParams(identity),
+    attributes.length && new URLSearchParams({ attributes: [...new Set(attributes)].sort().join(',') }).toString(),
+    phaseFits && 'phaseFits=1',
+  ].filter(Boolean).join('&');
 }
 
 export function parseWeights(draft: Record<string, string>, attributes: Attribute[]): Record<string, number> {
@@ -63,15 +71,14 @@ export function editRole(system: RatingSystem, roleId: string, name: string, wei
   const trimmed = name.trim();
   if (!original) throw new Error('Choose a role.');
   if (!trimmed || Array.from(trimmed).length > 100) throw new Error('Role names must contain 1–100 characters.');
-  if (system.roles.some(role => (newId || role.id !== roleId) && role.duty === original.duty && role.name.toLowerCase() === trimmed.toLowerCase()))
-    throw new Error('A role with this name and duty already exists in this system.');
+  if (system.roles.some(role => (newId || role.id !== roleId) && role.duty === original.duty && role.phase === original.phase && role.name.toLowerCase() === trimmed.toLowerCase()))
+    throw new Error('A role with this name already exists in this phase or duty.');
   const edited = { ...original, id: newId ?? roleId, name: trimmed, weights: { ...weights } };
   return newId ? [...system.roles, edited] : system.roles.map(role => role.id === roleId ? edited : role);
 }
 
-export function reconcileRatingView(catalog: RoleCatalog, filters: Record<string, string>, columns: string[], sort: string, direction: string) {
-  const role = catalog.roles.some(role => role.id === filters.role) ? filters.role : '';
-  const nextFilters = { ...filters, role, roleMin: role ? filters.roleMin : '' };
-  const columnIds = normalizeColumns(columns, playerColumns(catalog.roles));
-  return { filters: nextFilters, columnIds, ...resolveColumnSort(columnIds, sort, direction, role), page: 1 };
+export function reconcileRatingView(catalog: RoleCatalog, filters: Record<string, string>, columns: string[], sort: string, direction: string, attributes: Attribute[] = []) {
+  const nextFilters = reconcileRoleFilter(filters, catalog.roles);
+  const columnIds = normalizeColumns(columns, playerColumns(catalog.roles, attributes));
+  return { filters: nextFilters, columnIds, ...resolveColumnSort(columnIds, sort, direction, nextFilters.role), page: 1 };
 }

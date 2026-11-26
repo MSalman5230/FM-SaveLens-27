@@ -1,4 +1,4 @@
-//! FM24 attribute fit, independent of positional familiarity and coach stars.
+//! Attribute fit by role, independent of positional familiarity and coach stars.
 use crate::{parser::CATALOG, Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +16,12 @@ pub struct Role {
     pub id: String,
     pub role: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub duty: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub positions: Vec<String>,
     pub group: String,
     pub key_attributes: Vec<String>,
     pub preferable_attributes: Vec<String>,
@@ -65,22 +70,53 @@ pub static ROLES: LazyLock<RoleCatalog> = LazyLock::new(|| {
     catalog
 });
 
+pub static FM27_ROLES: LazyLock<RoleCatalog> = LazyLock::new(|| {
+    let catalog: RoleCatalog =
+        serde_json::from_str(include_str!("roles_fm27.json")).expect("FM27 role catalog");
+    validate(&catalog).expect("valid FM27 role catalog");
+    catalog
+});
+
 pub fn validate(catalog: &RoleCatalog) -> Result<()> {
     let mut ids = HashSet::new();
     let mut identities = HashSet::new();
-    if catalog.roles.len() != 85
-        || catalog.key_weight != KEY_WEIGHT
+    let fm27 = catalog.game_version == "FM27";
+    if match catalog.game_version.as_str() {
+        "FM27" => catalog.roles.len() != 79,
+        "FM24" => catalog.roles.len() != 85,
+        _ => true,
+    } || catalog.key_weight != KEY_WEIGHT
         || catalog.preferable_weight != PREFERABLE_WEIGHT
         || catalog.scale != 100
     {
         return Err(Error::query("Invalid role catalog or scoring model."));
     }
+    let (mut ip, mut oop, mut slots) = (0, 0, 0);
     for role in &catalog.roles {
         identities.insert(&role.role);
         let mut keys = HashSet::new();
+        let position_set: HashSet<_> = role.positions.iter().collect();
+        let valid_family = if fm27 {
+            let phase = role.phase.as_deref();
+            ip += usize::from(phase == Some("ip"));
+            oop += usize::from(phase == Some("oop"));
+            slots += role.positions.len();
+            matches!(phase, Some("ip" | "oop"))
+                && role.duty.is_empty()
+                && role.id == format!("{}-{}", role.role, phase.unwrap_or_default())
+                && !position_set.is_empty()
+                && position_set.len() == role.positions.len()
+                && position_set
+                    .iter()
+                    .all(|slot| CATALOG.positions.contains(slot) && slot.as_str() != "SW")
+        } else {
+            role.phase.is_none()
+                && role.positions.is_empty()
+                && role.id == format!("{}-{}", role.role, role.duty)
+                && ["defend", "support", "attack", "stopper", "cover"].contains(&role.duty.as_str())
+        };
         if !ids.insert(&role.id)
-            || role.id != format!("{}-{}", role.role, role.duty)
-            || !["defend", "support", "attack", "stopper", "cover"].contains(&role.duty.as_str())
+            || !valid_family
             || role.key_attributes.is_empty()
             || !catalog.sources.iter().any(|s| s["id"] == role.source)
         {
@@ -96,8 +132,8 @@ pub fn validate(catalog: &RoleCatalog) -> Result<()> {
             }
         }
     }
-    if identities.len() != 45 {
-        return Err(Error::query("Expected 45 FM24 roles."));
+    if (fm27 && (ip, oop, slots) != (40, 39, 119)) || (!fm27 && identities.len() != 45) {
+        return Err(Error::query("Role catalog coverage is incomplete."));
     }
     Ok(())
 }
@@ -106,8 +142,9 @@ pub fn find(id: &str) -> Result<&'static Role> {
     ROLES
         .roles
         .iter()
+        .chain(FM27_ROLES.roles.iter())
         .find(|role| role.id == id)
-        .ok_or_else(|| Error::query("Unknown FM24 role and duty."))
+        .ok_or_else(|| Error::query("Unknown role profile."))
 }
 
 impl Role {

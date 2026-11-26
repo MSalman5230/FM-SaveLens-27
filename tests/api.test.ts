@@ -141,6 +141,42 @@ test(
     assert.equal(cached.status, "complete");
     assert.equal(cached.snapshotId, snapshot);
     const path = "/snapshots/" + snapshot + "/players";
+    const catalog = (await call("/roles")).value;
+    assert.equal(catalog.gameVersion, "FM27");
+    assert.equal(catalog.roles.length, 79);
+    const rated = (await call(path + "?q=Lamine%20Yamal&role=iw-ip&roleMin=50&roles=iw-ip,tw-oop&sort=role:tw-oop")).value;
+    const yamal = rated.players.find((p: any) => p.uid === 2000256231);
+    assert.ok(yamal);
+    const profile = (await call(path + "/" + yamal.id)).value;
+    for (const id of ["iw-ip", "tw-oop"]) {
+      const role = catalog.roles.find((role: any) => role.id === id);
+      const all = [...role.keyAttributes.map((key: string) => [key, 2]), ...role.preferableAttributes.map((key: string) => [key, 1])];
+      const total = all.reduce((sum, [, weight]) => sum + weight, 0);
+      const expected = 5 * all.reduce((sum, [key, weight]) => sum + profile.attributes[key] * weight, 0) / total;
+      assert.ok(Math.abs(yamal.roleScores[id] - expected) < 1e-9, id);
+      assert.ok(Math.abs(profile.roleRatings.find((rating: any) => rating.roleId === id).score - expected) < 1e-9, id);
+    }
+    assert.notEqual(yamal.roleScores["iw-ip"], yamal.roleScores["tw-oop"]);
+    assert.equal((await call(path + "?role=mez-support")).status, 400);
+    const hybridId = "fm27-fm-arena-hybrid-rating";
+    const switched = await call("/rating-systems/active", "PUT", { systemId: hybridId });
+    assert.equal(switched.status, 200);
+    assert.equal(switched.value.catalog.gameVersion, "FM27");
+    assert.equal(switched.value.catalog.evidenceGameVersion, "FM24");
+    const hybridSearch = (await call(path + "?q=Lamine%20Yamal&role=tw-oop&roleMin=50&roles=iw-ip,tw-oop&sort=role:tw-oop")).value;
+    assert.equal(hybridSearch.systemId, hybridId);
+    const hybridRow = hybridSearch.players.find((p: any) => p.uid === 2000256231);
+    assert.ok(hybridRow);
+    const hybridProfile = (await call(path + "/" + yamal.id)).value;
+    assert.equal(hybridProfile.systemId, hybridId);
+    for (const id of ["iw-ip", "tw-oop"]) {
+      const { score, components } = hybridProfile.roleRatings.find((rating: any) => rating.roleId === id);
+      assert.ok(Math.abs(components.roleScore - yamal.roleScores[id]) < 1e-9, id);
+      assert.ok(Math.abs(score - (0.7 * components.testingScore + 0.3 * components.roleScore)) < 1e-9, id);
+      assert.ok(Math.abs(hybridRow.roleScores[id] - score) < 1e-9, id);
+      assert.notEqual(hybridRow.roleScores[id], yamal.roleScores[id], id);
+    }
+    assert.equal((await call("/rating-systems/active", "PUT", { systemId: catalog.systemId })).status, 200);
     const first = (await call(path + "?limit=25")).value,
       second = (await call(path + "?limit=25&page=2")).value;
     assert.equal(first.players.length, 25);

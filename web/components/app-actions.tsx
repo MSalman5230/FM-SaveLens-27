@@ -39,8 +39,8 @@ export function AppActions({ updates }: { updates: Updates }) {
 
   return (
     <Dialog open={aboutOpen} onOpenChange={changeAboutOpen}>
-      <DialogTrigger render={<Button variant="ghost" />}>
-        <Info size={16} /> About
+      <DialogTrigger render={<Button variant="ghost" aria-label="About" title="About" />}>
+        <Info size={16} /> <span>About</span>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

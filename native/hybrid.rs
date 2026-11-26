@@ -1,7 +1,7 @@
-//! FM24 performance index: reported experimental effects plus role highlights.
+//! FM-Arena FM24 experimental effects blended with a selected role catalog.
 use crate::{
     parser::CATALOG,
-    roles::{Role, ROLES},
+    roles::{RatingComponents, Role, RoleCatalog, FM27_ROLES, ROLES},
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -9,6 +9,8 @@ use std::{collections::BTreeMap, sync::LazyLock};
 
 pub const SYSTEM_ID: &str = "fm-arena-hybrid-rating";
 pub const MODEL_VERSION: &str = "fm-arena-hybrid-v1";
+pub const FM27_SYSTEM_ID: &str = "fm27-fm-arena-hybrid-rating";
+pub const FM27_MODEL_VERSION: &str = "fm27-fm-arena-hybrid-v1";
 pub const TESTING_SHARE: f64 = 0.70;
 pub const ROLE_SHARE: f64 = 0.30;
 
@@ -77,11 +79,8 @@ pub static EVIDENCE: LazyLock<Evidence> = LazyLock::new(|| {
     evidence
 });
 
-// Cache the experimental component so every detail request uses the exact
-// definitions that produced the combined SQL weights.
-pub static TESTING_ROLES: LazyLock<BTreeMap<String, Role>> = LazyLock::new(|| {
-    ROLES
-        .roles
+fn build_testing_roles(roles: &[Role]) -> BTreeMap<String, Role> {
+    roles
         .iter()
         .map(|source| {
             let experiments = if source.group == "Goalkeepers" {
@@ -113,25 +112,83 @@ pub static TESTING_ROLES: LazyLock<BTreeMap<String, Role>> = LazyLock::new(|| {
             (role.id.clone(), role)
         })
         .collect()
-});
+}
 
-pub fn combined_roles() -> Vec<Role> {
-    ROLES
-        .roles
-        .iter()
-        .map(|source| {
-            let mut weights: BTreeMap<String, f64> = TESTING_ROLES[&source.id]
-                .weighted_attributes()
-                .map(|(key, weight)| (key.to_owned(), 100.0 * TESTING_SHARE * weight))
-                .collect();
-            let role_total: f64 = source.weighted_attributes().map(|(_, weight)| weight).sum();
-            for (key, weight) in source.weighted_attributes() {
-                *weights.entry(key.to_owned()).or_default() +=
-                    100.0 * ROLE_SHARE * weight / role_total;
-            }
-            let mut role = source.clone();
-            role.weights = Some(weights);
-            role
+// Use the same experimental definitions for SQL weights and detail scores.
+pub static TESTING_ROLES: LazyLock<BTreeMap<String, Role>> =
+    LazyLock::new(|| build_testing_roles(&ROLES.roles));
+static FM27_TESTING_ROLES: LazyLock<BTreeMap<String, Role>> =
+    LazyLock::new(|| build_testing_roles(&FM27_ROLES.roles));
+
+#[derive(Clone, Copy)]
+pub enum Preset {
+    Fm24,
+    Fm27,
+}
+
+impl Preset {
+    pub fn for_system(id: &str) -> Option<Self> {
+        match id {
+            SYSTEM_ID => Some(Self::Fm24),
+            FM27_SYSTEM_ID => Some(Self::Fm27),
+            _ => None,
+        }
+    }
+
+    pub fn model_version(self) -> &'static str {
+        match self {
+            Self::Fm24 => MODEL_VERSION,
+            Self::Fm27 => FM27_MODEL_VERSION,
+        }
+    }
+
+    fn catalog(self) -> &'static RoleCatalog {
+        match self {
+            Self::Fm24 => &ROLES,
+            Self::Fm27 => &FM27_ROLES,
+        }
+    }
+
+    fn testing_roles(self) -> &'static BTreeMap<String, Role> {
+        match self {
+            Self::Fm24 => &TESTING_ROLES,
+            Self::Fm27 => &FM27_TESTING_ROLES,
+        }
+    }
+
+    pub fn combined_roles(self) -> Vec<Role> {
+        let testing_roles = self.testing_roles();
+        self.catalog()
+            .roles
+            .iter()
+            .map(|source| {
+                let mut weights: BTreeMap<String, f64> = testing_roles[&source.id]
+                    .weighted_attributes()
+                    .map(|(key, weight)| (key.to_owned(), 100.0 * TESTING_SHARE * weight))
+                    .collect();
+                let role_total: f64 = source.weighted_attributes().map(|(_, weight)| weight).sum();
+                for (key, weight) in source.weighted_attributes() {
+                    *weights.entry(key.to_owned()).or_default() +=
+                        100.0 * ROLE_SHARE * weight / role_total;
+                }
+                let mut role = source.clone();
+                role.weights = Some(weights);
+                role
+            })
+            .collect()
+    }
+
+    pub fn components(self, role_id: &str, attributes: &Value) -> Option<RatingComponents> {
+        let testing = self.testing_roles().get(role_id)?.rate(attributes);
+        let highlighted = self
+            .catalog()
+            .roles
+            .iter()
+            .find(|role| role.id == role_id)?
+            .rate(attributes);
+        Some(RatingComponents {
+            testing_score: testing.score?,
+            role_score: highlighted.score?,
         })
-        .collect()
+    }
 }

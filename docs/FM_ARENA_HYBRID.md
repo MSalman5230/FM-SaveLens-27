@@ -1,8 +1,13 @@
 # FM-Arena Hybrid Rating
 
-Choose **Settings → Rating systems → FM-Arena Hybrid Rating → Use system** to activate the protected preset. It covers the same 45 roles and 85 role-and-duty profiles as Role Highlighted Rating. Installing the preset leaves the active selection and existing definitions intact. **New system** creates an independent editable copy.
+Choose **Settings → Rating systems → FM-Arena Hybrid Rating (FM27) → Use system** for the 79 [FM27 possession-phase profiles](FM27_ROLE_RATINGS.md). The original **FM-Arena Hybrid Rating** remains an optional legacy preset for the 85 FM24 role-and-duty profiles. **New system** creates an independent editable copy of either preset.
 
-System ID: `fm-arena-hybrid-rating`; revision: `1`; model: `fm-arena-hybrid-v1`. Runtime scoring is offline and uses existing snapshots without reimporting them.
+| Preset | System ID | Model version | Match-test evidence |
+|---|---|---|---|
+| FM-Arena Hybrid Rating (FM27) | `fm27-fm-arena-hybrid-rating` | `fm27-fm-arena-hybrid-v1` | FM24 |
+| FM-Arena Hybrid Rating (legacy) | `fm-arena-hybrid-rating` | `fm-arena-hybrid-v1` | FM24 |
+
+The FM27 preset recalculates the testing boosts and highlighted role component separately for each In Possession and Out of Possession role. The experimental baseline is unchanged. Neither preset activates automatically or requires reimporting saves.
 
 ## Evidence and interpretation
 
@@ -14,7 +19,7 @@ This is an **evidence-informed performance index**, not a validated individual m
 
 ## Formula
 
-For an attribute `a` and role/duty `r`:
+For an attribute `a` and a role profile `r` in the selected catalog:
 
 ```text
 impact(a) = reported points improvement / (tested upper value - tested lower value)
@@ -33,7 +38,7 @@ Weights total approximately 100; floating-point precision is retained. Each comp
 
 Points improvement is the sole experimental weighting measure. Goals for and against are retained as evidence but not added to points again. Jumping Reach uses its **8–17** range (`16 / 9`); other included tests use **8–20**. The resulting linear weights apply across displayed values 1–20, including values outside the experimental range. There is no invented cap at 17 or low-attribute threshold.
 
-The testing component includes the outfield Physical, Mental, Technical, and Consistency results. The four GK profiles instead use the separate goalkeeper table, including its physical and mental entries. For example, outfield pace and Consistency effects do not enter GK profiles. Highlighted attributes still receive their role contribution even when no experimental effect was reported.
+The testing component includes the outfield Physical, Mental, Technical, and Consistency results. GK profiles instead use the separate goalkeeper table, including its physical and mental entries. For example, outfield pace and Consistency effects do not enter GK profiles. Highlighted attributes still receive their role contribution even when no experimental effect was reported.
 
 Set-piece taking, feet, other hidden attributes, morale, condition, and team cohesion are excluded. Position familiarity remains separately displayed. These exclusions define a general-purpose attribute index, not a match-readiness score or set-piece specialist selector.
 
@@ -54,11 +59,11 @@ Thus an unhighlighted but experimentally positive attribute contributes a small 
 
 ## Display, API, and compatibility
 
-Scores are displayed to one decimal, with effective percentages and per-attribute points in the player breakdown. The breakdown also shows `70% × testingScore + 30% × roleScore`. Displayed weights/component values are rounded for readability only; calculations, copies, filtering, and sorting retain full precision.
+Scores are displayed to one decimal. In the FM27 player profile, expanding a role shows `70% × testingScore + 30% × roleScore` and the two attribute tiers. Displayed weights and component values are rounded for readability. Calculations, copies, filtering, and sorting retain full precision.
 
 All 1 gives 5/100, all 15 gives 75/100, and all 20 gives 100/100, within floating-point precision. Missing, nonnumeric, or out-of-range positively weighted attributes make the score unavailable. Excluded attributes do not affect availability. There is no silent reweighting of partial data.
 
-The existing rating-system endpoints expose the preset and protect it from modification/deletion. Its active catalog includes `modelVersion: "fm-arena-hybrid-v1"` and the FM-Arena source, omitting `keyWeight` and `preferableWeight`. Available hybrid detail ratings additionally include:
+The existing rating-system endpoints expose the presets and protect them from editing or deletion. Their active catalogs report the role `gameVersion` and the independent `evidenceGameVersion: "FM24"`. They include the FM-Arena source and omit `keyWeight` and `preferableWeight` because hybrid weights vary by role. Available hybrid detail ratings additionally include:
 
 ```json
 {"components": {"testingScore": 75, "roleScore": 75}}
@@ -66,6 +71,6 @@ The existing rating-system endpoints expose the preset and protect it from modif
 
 Unavailable hybrid ratings omit `components`. Original and custom ratings also omit it. Custom copies keep the explicit final weights, remain independent, and use `attribute-weights-v1`; subsequent edits are not represented as a 70/30 blend.
 
-Persistence stays at schema version 1 and stores only custom definitions plus the active system ID. An existing custom system with the new preset's name remains loadable and editable; built-in/custom labels distinguish it in Settings. New naming changes cannot take a reserved preset name. Deleting an active custom system falls back to FM-Arena Hybrid Rating.
+The rating library stores only custom definitions plus the active system ID. An existing custom system with the new preset's name remains loadable and editable; built-in/custom labels distinguish it in Settings. New naming changes cannot take a reserved preset name. Deleting an active custom system falls back to FM27 Role Highlights.
 
 Changes to the evidence, blend, or boosts require a new model version and system revision, with regression checks for SQL/detail agreement and the worked example.

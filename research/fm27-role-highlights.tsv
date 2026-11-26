@@ -1,0 +1,81 @@
+# FM27 game highlights normalized from the screenshot transcriptions cited in docs/FM27_ROLE_RATINGS.md.
+phase	code	name	positions	key	preferable
+ip	BGK	Ball-Playing Goalkeeper	GK	handling,aerialReach,commandOfArea,communication,kicking,positioning,reflexes,agility,concentration	passing,throwing,anticipation,decisions,oneOnOnes,eccentricity,composure
+ip	GK	Goalkeeper	GK	handling,aerialReach,commandOfArea,communication,positioning,reflexes,agility,concentration	kicking,throwing,anticipation,decisions,oneOnOnes
+ip	NGK	No-Nonsense Goalkeeper	GK	handling,aerialReach,commandOfArea,communication,positioning,reflexes,agility,concentration	anticipation,decisions,oneOnOnes
+ip	ACB	Advanced Centre-Back	DC	heading,marking,passing,tackling,anticipation,decisions,positioning,technique,teamwork,strength,jumpingReach,composure	dribbling,vision,firstTouch,stamina,pace,bravery,aggression,concentration
+ip	AP	Advanced Playmaker	MC,AMC	offTheBall,passing,vision,decisions,firstTouch,technique,teamwork,composure	crossing,dribbling,anticipation,flair,acceleration,agility
+ip	AWB	Advanced Wing-Back	WBL,WBR	crossing,dribbling,offTheBall,technique,teamwork,workRate,acceleration,stamina,pace,agility	marking,passing,tackling,anticipation,decisions,positioning,firstTouch,flair,balance
+ip	AM	Attacking Midfielder	MC,AMC	longShots,offTheBall,passing,firstTouch,technique,flair,composure	crossing,dribbling,finishing,vision,anticipation,decisions,acceleration,agility
+ip	BCB	Ball-Playing Centre-Back	DC	heading,marking,passing,tackling,anticipation,positioning,strength,jumpingReach,composure	vision,decisions,firstTouch,technique,pace,bravery,aggression,concentration
+ip	BBM	Box-To-Box Midfielder	DM	offTheBall,passing,tackling,teamwork,workRate,stamina	dribbling,finishing,longShots,anticipation,decisions,positioning,firstTouch,technique,acceleration,strength,pace,balance,aggression,composure
+ip	BBP	Box-To-Box Playmaker	DM	offTheBall,passing,vision,decisions,firstTouch,technique,teamwork,workRate,stamina,composure	dribbling,longShots,marking,tackling,anticipation,positioning,acceleration,pace,balance,agility
+ip	CM	Central Midfielder	MC	passing,tackling,decisions,firstTouch,teamwork	offTheBall,vision,anticipation,positioning,technique,workRate,stamina,composure,concentration
+ip	CFD	Centre Forward	ST	finishing,heading,offTheBall,firstTouch,technique,acceleration,strength,composure	dribbling,passing,anticipation,decisions,pace,jumpingReach,balance,agility
+ip	CB	Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach	decisions,pace,bravery,aggression,composure,concentration
+ip	CHF	Channel Forward	ST	dribbling,finishing,offTheBall,firstTouch,technique,workRate,acceleration,composure	crossing,heading,passing,anticipation,decisions,stamina,pace,balance,agility
+ip	CHM	Channel Midfielder	MC,AMC	crossing,offTheBall,passing,firstTouch,technique,workRate,acceleration,composure	dribbling,longShots,vision,anticipation,decisions,flair,stamina,pace,agility
+ip	DLF	Deep-Lying Forward	ST	finishing,offTheBall,firstTouch,technique,strength,composure	dribbling,passing,vision,anticipation,decisions,teamwork,balance
+ip	DLP	Deep-Lying Playmaker	DM	passing,vision,decisions,firstTouch,technique,teamwork,composure	marking,offTheBall,tackling,anticipation,positioning,workRate,stamina,balance,agility,concentration
+ip	DM	Defensive Midfielder	DM	tackling,anticipation,positioning,teamwork,concentration	marking,passing,decisions,firstTouch,workRate,strength,stamina,aggression,composure
+ip	F9	False Nine	ST	dribbling,offTheBall,passing,vision,decisions,firstTouch,technique,teamwork,acceleration,composure	finishing,anticipation,flair,balance,agility
+ip	FR	Free Role	AMC	dribbling,longShots,offTheBall,passing,vision,firstTouch,technique,flair,composure	crossing,finishing,anticipation,decisions,acceleration,agility
+ip	FB	Full-Back	DL,DR	marking,tackling,anticipation,positioning,teamwork,acceleration,concentration	crossing,dribbling,passing,decisions,technique,workRate,stamina,pace,agility
+ip	HB	Half Back	DM	heading,marking,tackling,anticipation,positioning,teamwork,strength,jumpingReach,concentration	passing,decisions,firstTouch,workRate,stamina,bravery,aggression,composure
+ip	IF	Inside Forward	AML,AMR	dribbling,offTheBall,anticipation,firstTouch,technique,acceleration,agility,composure	crossing,finishing,longShots,passing,vision,flair,workRate,stamina,pace,balance
+ip	IFB	Inside Full-Back	DL,DR	heading,marking,tackling,anticipation,positioning,strength	dribbling,decisions,workRate,acceleration,stamina,pace,jumpingReach,bravery,aggression,agility,composure,concentration
+ip	IWB	Inside Wing-Back	DL,DR,WBL,WBR	passing,tackling,anticipation,decisions,positioning,teamwork,acceleration,composure	marking,firstTouch,technique,workRate,stamina,pace,agility,concentration
+ip	IW	Inside Winger	ML,MR,AML,AMR	dribbling,firstTouch,technique,teamwork,acceleration,agility,composure	crossing,longShots,offTheBall,passing,vision,anticipation,flair,workRate,stamina,pace,balance
+ip	MPM	Midfield Playmaker	MC	offTheBall,passing,vision,decisions,firstTouch,technique,teamwork,composure	dribbling,tackling,anticipation,positioning,flair,workRate,stamina,agility
+ip	NCB	No-Nonsense Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach	pace,bravery,aggression,concentration
+ip	OCB	Overlapping Centre-Back	DC	crossing,heading,marking,tackling,anticipation,workRate,strength,stamina,pace,jumpingReach	dribbling,offTheBall,decisions,positioning,technique,acceleration,bravery,aggression,agility,composure,concentration
+ip	PWB	Playmaking Wing-Back	DL,DR,WBL,WBR	passing,tackling,vision,decisions,firstTouch,technique,teamwork,acceleration,composure	crossing,dribbling,marking,offTheBall,anticipation,positioning,workRate,stamina,pace,agility,concentration
+ip	PW	Playmaking Winger	ML,MR,AML,AMR	crossing,dribbling,offTheBall,passing,vision,decisions,firstTouch,technique,teamwork,acceleration,composure	anticipation,flair,workRate,stamina,pace,agility
+ip	P	Poacher	ST	finishing,heading,offTheBall,anticipation,acceleration,composure,concentration	decisions,firstTouch,technique,balance
+ip	SS	Second Striker	AMC	finishing,offTheBall,anticipation,firstTouch,acceleration,composure	dribbling,longShots,passing,decisions,technique,workRate,stamina,pace,agility,concentration
+ip	TF	Target Forward	ST	finishing,heading,offTheBall,strength,jumpingReach,balance,bravery,aggression,composure	anticipation,decisions,firstTouch,teamwork
+ip	WCM	Wide Central Midfielder	MC	passing,tackling,decisions,firstTouch,teamwork	crossing,dribbling,offTheBall,vision,anticipation,positioning,technique,workRate,stamina,agility,composure,concentration
+ip	WCB	Wide Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach	dribbling,decisions,workRate,acceleration,stamina,pace,bravery,aggression,agility,composure,concentration
+ip	WFD	Wide Forward	AML,AMR	dribbling,offTheBall,anticipation,firstTouch,technique,acceleration,pace,agility	crossing,finishing,passing,flair,workRate,stamina,balance,composure
+ip	WM	Wide Midfielder	ML,MR	crossing,passing,decisions,technique,teamwork,workRate,stamina,pace	dribbling,offTheBall,vision,anticipation,firstTouch,acceleration,agility,composure
+ip	WB	Wing-Back	DL,DR,WBL,WBR	crossing,marking,tackling,teamwork,workRate,acceleration,stamina,pace	dribbling,offTheBall,passing,anticipation,decisions,positioning,firstTouch,technique,balance,agility,concentration
+ip	W	Winger	ML,MR,AML,AMR	crossing,dribbling,technique,teamwork,acceleration,pace,agility	offTheBall,passing,anticipation,firstTouch,flair,workRate,stamina,balance
+oop	GK	Goalkeeper	GK	handling,aerialReach,commandOfArea,communication,positioning,reflexes,agility,concentration	anticipation,decisions,oneOnOnes,rushingOut
+oop	LHK	Line-Holding Goalkeeper	GK	handling,aerialReach,commandOfArea,communication,positioning,reflexes,agility,concentration	anticipation,decisions,oneOnOnes
+oop	SK	Sweeper Keeper	GK	handling,aerialReach,commandOfArea,communication,anticipation,decisions,oneOnOnes,reflexes,rushingOut,agility	positioning,eccentricity,acceleration,concentration
+oop	AM	Attacking Midfielder	AMC	anticipation,decisions,workRate	marking,offTheBall,teamwork,stamina,aggression
+oop	CM	Central Midfielder	MC	tackling,decisions,teamwork,workRate	marking,anticipation,positioning,stamina,aggression,concentration
+oop	OAM	Central Outlet Attacking Midfielder	AMC	offTheBall,anticipation,decisions,teamwork,balance,concentration	marking,firstTouch,strength,composure
+oop	OCF	Central Outlet Centre Forward	ST	offTheBall,anticipation,decisions,teamwork,balance,concentration	marking,firstTouch,strength,composure
+oop	CFD	Centre Forward	ST	anticipation,decisions,workRate	marking,offTheBall,teamwork,stamina,aggression
+oop	CB	Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach	decisions,pace,bravery,aggression,composure,concentration
+oop	CCB	Covering Centre-Back	DC	heading,marking,tackling,anticipation,decisions,positioning,strength,pace,jumpingReach,concentration	acceleration,bravery
+oop	CWD	Covering Wide Centre-Back	DC	heading,marking,tackling,anticipation,decisions,positioning,strength,pace,jumpingReach,concentration	acceleration,bravery,agility
+oop	DM	Defensive Midfielder	DM	tackling,anticipation,decisions,positioning,teamwork,workRate	marking,strength,stamina,aggression,concentration
+oop	DDM	Dropping Defensive Midfielder	DM	marking,tackling,anticipation,decisions,positioning,teamwork,workRate,strength,jumpingReach,concentration	stamina,aggression
+oop	FB	Full-Back	DL,DR	marking,tackling,anticipation,positioning,teamwork,acceleration	decisions,workRate,stamina,pace,aggression,agility,concentration
+oop	HFB	Holding Full-Back	DL,DR	marking,tackling,anticipation,decisions,positioning,acceleration,concentration	teamwork,pace,agility
+oop	HWB	Holding Wing-Back	WBL,WBR	marking,tackling,anticipation,decisions,positioning,acceleration,concentration	teamwork,stamina,pace,agility
+oop	IOW	Inside Outlet Winger	AML,AMR	offTheBall,anticipation,decisions,teamwork,balance,concentration	dribbling,marking,firstTouch,acceleration,strength,composure
+oop	PCM	Pressing Central Midfielder	MC	tackling,anticipation,decisions,teamwork,workRate,stamina,aggression	marking,positioning,strength,pace,concentration
+oop	PDM	Pressing Defensive Midfielder	DM	tackling,anticipation,decisions,positioning,teamwork,workRate,stamina,aggression	marking,strength,pace,concentration
+oop	PFB	Pressing Full-Back	DL,DR	marking,tackling,anticipation,positioning,teamwork,workRate,acceleration,aggression	decisions,stamina,pace,bravery,agility,concentration
+oop	PWB	Pressing Wing-Back	WBL,WBR	marking,tackling,anticipation,positioning,teamwork,workRate,acceleration,stamina,aggression	decisions,pace,bravery,agility,concentration
+oop	SCM	Screening Central Midfielder	MC	marking,tackling,decisions,positioning,concentration	anticipation,teamwork,workRate,stamina
+oop	SDM	Screening Defensive Midfielder	DM	marking,tackling,anticipation,decisions,positioning,concentration	teamwork,workRate,strength,stamina
+oop	SAM	Splitting Outlet Attacking Midfielder	AMC	offTheBall,anticipation,decisions,teamwork,pace,concentration	marking,firstTouch,acceleration,composure
+oop	SCF	Splitting Outlet Centre Forward	ST	offTheBall,anticipation,decisions,teamwork,pace,concentration	marking,firstTouch,acceleration,composure
+oop	SCB	Stopping Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach,bravery,aggression	decisions,pace,concentration
+oop	SWD	Stopping Wide Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach,bravery,aggression	decisions,acceleration,pace,agility,concentration
+oop	TAM	Tracking Attacking Midfielder	AMC	anticipation,decisions,teamwork,workRate,stamina,aggression	marking,offTheBall,positioning
+oop	TCF	Tracking Centre Forward	ST	anticipation,decisions,teamwork,workRate,stamina,aggression	marking,offTheBall,positioning
+oop	TWM	Tracking Wide Midfielder	ML,MR	anticipation,decisions,teamwork,workRate,acceleration,stamina,aggression	marking,offTheBall,tackling,positioning,pace,agility
+oop	TW	Tracking Winger	AML,AMR	anticipation,decisions,teamwork,workRate,acceleration,stamina,aggression	marking,offTheBall,tackling,positioning,pace,agility
+oop	WCB	Wide Centre-Back	DC	heading,marking,tackling,anticipation,positioning,strength,jumpingReach	decisions,acceleration,pace,bravery,aggression,agility,concentration
+oop	WCM	Wide Covering Central Midfielder	MC	marking,tackling,decisions,teamwork,workRate,stamina,agility	anticipation,positioning,pace,aggression,concentration
+oop	WDM	Wide Covering Defensive Midfielder	DM	marking,tackling,anticipation,decisions,positioning,teamwork,workRate,stamina,agility	strength,pace,aggression,concentration
+oop	WMF	Wide Midfielder	ML,MR	decisions,teamwork,workRate,acceleration	marking,offTheBall,anticipation,stamina,pace,aggression,agility
+oop	OWM	Wide Outlet Wide Midfielder	ML,MR	offTheBall,anticipation,decisions,teamwork,pace,concentration	dribbling,marking,firstTouch,acceleration,agility,composure
+oop	WOW	Wide Outlet Winger	AML,AMR	offTheBall,anticipation,decisions,teamwork,pace,concentration	dribbling,marking,firstTouch,acceleration,agility,composure
+oop	WB	Wing-Back	WBL,WBR	marking,tackling,anticipation,positioning,teamwork,acceleration,stamina	decisions,workRate,pace,aggression,agility,concentration
+oop	W	Winger	AML,AMR	anticipation,decisions,teamwork,workRate,acceleration	marking,offTheBall,stamina,pace,aggression,agility

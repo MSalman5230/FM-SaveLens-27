@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import manifestSource from "../public/site.webmanifest?raw";
 import "./globals.css";
+import "./workspace.css";
 
 let manifest: unknown;
 try {
@@ -47,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

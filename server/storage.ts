@@ -156,10 +156,17 @@ export function searchPlayers(db: DatabaseSync, params: URLSearchParams) {
     }
   }
   for (const a of ATTRIBUTES) {
-    const min = integer("attr_" + a.key, 1, 20);
+    const column = `attr_${a.key}`;
+    const min = integer(column, 1, 20), max = integer(column + "Max", 1, 20);
+    if (min !== undefined && max !== undefined && min > max)
+      throw new QueryError(`${a.label} minimum exceeds maximum.`);
     if (min !== undefined) {
-      where.push(`attr_${a.key} >= ?`);
+      where.push(`${column} >= ?`);
       args.push(min);
+    }
+    if (max !== undefined) {
+      where.push(`${column} <= ?`);
+      args.push(max);
     }
   }
   const sort = params.get("sort") || "pa";

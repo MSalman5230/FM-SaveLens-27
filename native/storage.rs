@@ -6,7 +6,7 @@ use chrono::Utc;
 use rusqlite::{params_from_iter, types::Value as SqlValue, Connection, OpenFlags};
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::Path,
     sync::LazyLock,
 };
@@ -205,7 +205,7 @@ pub fn search_with_system(
     system: &crate::rating_systems::RatingSystem,
 ) -> Result<Value> {
     require_current_snapshot(db)?;
-    search_impl(db, query, system, None)
+    search_impl(db, query, system, None, None)
 }
 
 fn require_current_snapshot(db: &Connection) -> Result<()> {
@@ -224,6 +224,7 @@ fn search_impl(
     query: &str,
     system: &crate::rating_systems::RatingSystem,
     mut cache: Option<&mut OrderCache>,
+    shortlist: Option<&[u32]>,
 ) -> Result<Value> {
     let score_sql = |role: &crate::roles::Role| {
         if cache.is_some() {
@@ -254,6 +255,14 @@ fn search_impl(
     };
     let mut clauses = vec![];
     let mut args: Vec<SqlValue> = vec![];
+    if let Some(uids) = shortlist {
+        clauses.push("uid IN (SELECT value FROM json_each(?))".into());
+        args.push(serde_json::to_string(uids)?.into());
+    }
+    if let Some(max) = integer("askingPriceMax", 0, 9_007_199_254_740_991)? {
+        clauses.push("asking_price <= ?".into());
+        args.push(max.into());
+    }
     let role = params
         .get("role")
         .filter(|s| !s.is_empty())
@@ -285,6 +294,34 @@ fn search_impl(
         }
         clauses.push(format!("{expression} >= ?"));
         args.push(min.into());
+    }
+    let role_match = match params.get("roleMatch").map(String::as_str) {
+        None | Some("and") => " AND ",
+        Some("or") => " OR ",
+        _ => return Err(Error::query("Invalid roleMatch. Expected 'and' or 'or'.")),
+    };
+    if let Some(raw) = params.get("roleFilters").filter(|s| !s.is_empty()) {
+        let filters: BTreeMap<String, Option<f64>> =
+            serde_json::from_str(raw).map_err(|_| Error::query("Invalid role filters."))?;
+        if filters.len() > system.roles.len() {
+            return Err(Error::query("Too many role filters for this rating system."));
+        }
+        let mut role_clauses = Vec::with_capacity(filters.len());
+        for (id, minimum) in filters {
+            let expression = score_sql(system.find(&id)?);
+            if let Some(score) = minimum {
+                if !(0.0..=100.0).contains(&score) {
+                    return Err(Error::query("Role minimum must be between 0 and 100."));
+                }
+                role_clauses.push(format!("{expression} >= ?"));
+                args.push(score.into());
+            } else {
+                role_clauses.push(format!("{expression} IS NOT NULL"));
+            }
+        }
+        if !role_clauses.is_empty() {
+            clauses.push(format!("({})", role_clauses.join(role_match)));
+        }
     }
     if let Some(q) = params.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) {
         if q.encode_utf16().count() > 200 {
@@ -364,8 +401,18 @@ fn search_impl(
         }
     }
     for a in &CATALOG.attributes {
-        if let Some(n) = integer(&format!("attr_{}", a.key), 1, 20)? {
-            clauses.push(format!("attr_{} >= ?", a.key));
+        let column = format!("attr_{}", a.key);
+        let min = integer(&column, 1, 20)?;
+        let max = integer(&format!("{column}Max"), 1, 20)?;
+        if min.zip(max).is_some_and(|(min, max)| min > max) {
+            return Err(Error::query(format!("{} minimum exceeds maximum.", a.label)));
+        }
+        if let Some(n) = min {
+            clauses.push(format!("{column} >= ?"));
+            args.push(n.into());
+        }
+        if let Some(n) = max {
+            clauses.push(format!("{column} <= ?"));
             args.push(n.into());
         }
     }
@@ -386,7 +433,15 @@ fn search_impl(
         "bestRoleRating" if cache.is_some() => {
             "(SELECT score FROM session.best WHERE id=players.id)".into()
         }
-        "bestRoleRating" => best_role_expression(system),
+        "bestRoleRating" => best_role_expression(system, None),
+        key @ ("ipFit" | "oopFit") => {
+            let phase = if key == "ipFit" { "ip" } else { "oop" };
+            if cache.is_some() {
+                format!("(SELECT {phase} FROM session.best WHERE id=players.id)")
+            } else {
+                best_role_expression(system, Some(phase))
+            }
+        }
         "roleRating" => {
             if role.is_none() {
                 return Err(Error::query("Select a role before sorting by role rating."));
@@ -408,6 +463,7 @@ fn search_impl(
     let page = integer("page", 1, 100000)?.unwrap_or(1);
     let limit = integer("limit", 1, 250)?.unwrap_or(100);
     let include_best_role = integer("bestRole", 0, 1)? == Some(1);
+    let include_phase_fits = integer("phaseFits", 0, 1)? == Some(1);
     let include_reverse = integer("includeReversePage", 0, 1)? == Some(1);
     let condition = if clauses.is_empty() {
         String::new()
@@ -424,7 +480,9 @@ fn search_impl(
             | "worldReputation"
             | "askingPrice"
             | "marketValue"
-    ) || sort.starts_with("role:")
+            | "ipFit"
+            | "oopFit"
+    ) || sort.starts_with("role:") || CATALOG.attributes.iter().any(|attribute| attribute.key == sort)
     {
         " NULLS LAST"
     } else {
@@ -506,7 +564,7 @@ fn search_impl(
     }
     // Hydrate only this page's displayed scores. A session reads materialized
     // values; the uncached reference path evaluates the original expressions.
-    let score_roles = if include_best_role && cache.is_none() {
+    let score_roles = if (include_best_role || include_phase_fits) && cache.is_none() {
         system.roles.iter().collect::<Vec<_>>()
     } else {
         displayed_roles.clone()
@@ -560,18 +618,50 @@ fn search_impl(
                 player["bestRole"] = best_role(by_player.get(&id));
             }
         }
+        if include_phase_fits && cache.is_none() {
+            for player in &mut players {
+                let id = player["id"].as_u64().unwrap() as u32;
+                for (phase, field) in [("ip", "ipFit"), ("oop", "oopFit")] {
+                    player[field] = json!(by_player.get(&id).and_then(|scores| system.roles.iter()
+                        .filter(|role| role.phase.as_deref() == Some(phase))
+                        .filter_map(|role| scores[&role.id].as_f64())
+                        .max_by(f64::total_cmp)));
+                }
+            }
+        }
     }
-    if include_best_role && cache.is_some() {
-        let mut best = db.prepare("SELECT role_id,score FROM session.best WHERE id=?")?;
+    if let Some(keys) = params.get("attributes").filter(|keys| !keys.is_empty()) {
+        let attributes = keys.split(',').collect::<BTreeSet<_>>();
+        if attributes.iter().any(|key| !CATALOG.attributes.iter().any(|attribute| attribute.key == *key)) {
+            return Err(Error::query("Unsupported attribute column."));
+        }
+        let columns = attributes.iter().map(|key| format!("attr_{key}")).collect::<Vec<_>>().join(",");
+        let mut statement = db.prepare(&format!("SELECT {columns} FROM players WHERE id=?"))?;
         for player in &mut players {
-            player["bestRole"] = best.query_row([player["id"].as_u64().unwrap()], |row| {
-                let role_id: Option<String> = row.get(0)?;
-                let score: Option<f64> = row.get(1)?;
-                Ok(role_id.map_or(
+            player["attributes"] = statement.query_row([player["id"].as_u64().unwrap()], |row| {
+                let mut values = serde_json::Map::new();
+                for (index, key) in attributes.iter().enumerate() {
+                    values.insert((*key).into(), json!(row.get::<_, Option<i64>>(index)?));
+                }
+                Ok(Value::Object(values))
+            })?;
+        }
+    }
+    if (include_best_role || include_phase_fits) && cache.is_some() {
+        let mut best = db.prepare("SELECT role_id,score,ip,oop FROM session.best WHERE id=?")?;
+        for player in &mut players {
+            let (role_id, score, ip, oop): (Option<String>, Option<f64>, Option<f64>, Option<f64>) =
+                best.query_row([player["id"].as_u64().unwrap()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?;
+            if include_best_role {
+                player["bestRole"] = role_id.map_or(
                     Value::Null,
                     |role_id| json!({"roleId":role_id,"score":score}),
-                ))
-            })?;
+                );
+            }
+            if include_phase_fits {
+                player["ipFit"] = json!(ip);
+                player["oopFit"] = json!(oop);
+            }
         }
     }
     let mut result = json!({"total":total,"page":page,"limit":limit,"players":players});
@@ -584,17 +674,18 @@ fn search_impl(
         let reverse_query = url::form_urlencoded::Serializer::new(String::new())
             .extend_pairs(&params)
             .finish();
-        result["reversePage"] = search_impl(db, &reverse_query, system, cache)?;
+        result["reversePage"] = search_impl(db, &reverse_query, system, cache, shortlist)?;
     }
     Ok(result)
 }
 
-fn best_role_expression(system: &crate::rating_systems::RatingSystem) -> String {
+fn best_role_expression(system: &crate::rating_systems::RatingSystem, phase: Option<&str>) -> String {
     // Ratings are positive; -1 lets scalar MAX ignore unavailable roles.
     // Balanced batches avoid function-argument and expression-depth limits.
     let mut expressions = system
         .roles
         .iter()
+        .filter(|role| phase.is_none() || role.phase.as_deref() == phase)
         .map(|role| format!("COALESCE({}, -1)", role.sql_score()))
         .collect::<Vec<_>>();
     while expressions.len() > 1 {

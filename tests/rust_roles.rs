@@ -208,7 +208,7 @@ fn session_cache_matches_uncached_search_and_reuses_both_directions() {
     assert_ne!(before, unchanged);
     let db = storage::open_snapshot(&path).unwrap();
     let mut custom = fm_savelens_backend::rating_systems::RatingStore::default()
-        .create(&json!({"name":"Cache test"}))
+        .create(&json!({"name":"Cache test","sourceId":"role-highlighted-rating"}))
         .unwrap();
     let mut added = custom.roles[0].clone();
     added.id = format!("custom-{}", uuid::Uuid::new_v4());
@@ -218,6 +218,12 @@ fn session_cache_matches_uncached_search_and_reuses_both_directions() {
     let mut systems = fm_savelens_backend::rating_systems::builtins().to_vec();
     systems.push(&custom);
     for system in systems {
+        let (role, other) = if system.roles[0].phase.is_some() {
+            ("cfd-ip", "cfd-oop")
+        } else {
+            ("af-attack", "ap-support")
+        };
+        let role_sort = format!("role:{role}");
         let mut session = storage::SearchSession::open(&path, system).unwrap();
         let mut sorts = vec![
             "name",
@@ -227,14 +233,14 @@ fn session_cache_matches_uncached_search_and_reuses_both_directions() {
             "pa",
             "bestRoleRating",
             "roleRating",
-            "role:af-attack",
+            role_sort.as_str(),
         ];
         sorts.extend(CATALOG.attributes.iter().map(|a| a.key.as_str()));
         for sort in sorts {
             let builds = session.sort_builds();
             for direction in ["asc", "desc"] {
                 for page in [1, 2, 6, 999] {
-                    let query = format!("sort={sort}&direction={direction}&page={page}&limit=7&role=af-attack&roles=af-attack,ap-support&bestRole=1");
+                    let query = format!("sort={sort}&direction={direction}&page={page}&limit=7&role={role}&roles={role},{other}&bestRole=1");
                     assert_eq!(
                         session.search(&query).unwrap(),
                         storage::search_with_system(&db, &query, system).unwrap(),
@@ -244,15 +250,15 @@ fn session_cache_matches_uncached_search_and_reuses_both_directions() {
             }
             assert_eq!(
                 session.sort_builds(),
-                builds + usize::from(sort != "role:af-attack"),
+                builds + usize::from(sort != role_sort),
                 "{sort}"
             );
         }
-        let query = "sort=bestRoleRating&direction=desc&bestRole=1&role=ap-support&roleMin=40&caMin=115&nation=12&position=12&q=alice&limit=7";
+        let query = format!("sort=bestRoleRating&direction=desc&bestRole=1&role={other}&roleMin=40&caMin=115&nation=12&position=12&q=alice&limit=7");
         let paired = session
             .search(&format!("{query}&includeReversePage=1"))
             .unwrap();
-        let expected = storage::search_with_system(&db, query, system).unwrap();
+        let expected = storage::search_with_system(&db, &query, system).unwrap();
         assert_eq!(paired["players"], expected["players"]);
         assert_eq!(
             paired["reversePage"],
@@ -333,7 +339,7 @@ fn best_role_matches_profiles_and_sorts_before_pagination_in_all_systems() {
     let added_id = added.id.clone();
     custom_roles.push(added);
     let custom = RatingStore::default()
-        .create(&json!({"name":"Best role test","roles":custom_roles}))
+        .create(&json!({"name":"Best role test","sourceId":BUILTIN.id,"roles":custom_roles}))
         .unwrap();
     let mut systems = builtins().to_vec();
     systems.push(&custom);
@@ -365,9 +371,12 @@ fn best_role_matches_profiles_and_sorts_before_pagination_in_all_systems() {
                 .iter()
                 .any(|player| player["bestRole"]["roleId"] == added_id));
         }
-        let display =
-            storage::search_with_system(&db, "bestRole=1&roles=af-attack&limit=250", system)
-                .unwrap();
+        let display = storage::search_with_system(
+            &db,
+            &format!("bestRole=1&roles={}&limit=250", system.roles[0].id),
+            system,
+        )
+        .unwrap();
         for (actual, expected) in display["players"].as_array().unwrap().iter().zip(&expected) {
             assert_eq!(actual["id"], expected["id"]);
             assert_eq!(actual["bestRole"]["roleId"], expected["bestRole"]["roleId"]);
@@ -417,9 +426,16 @@ fn best_role_matches_profiles_and_sorts_before_pagination_in_all_systems() {
                 }
             }
         }
+        let filter_role = if system.roles[0].phase.is_some() {
+            "ap-ip"
+        } else {
+            "ap-support"
+        };
         let filtered = storage::search_with_system(
             &db,
-            "bestRole=1&sort=bestRoleRating&role=ap-support&roleMin=40&caMin=115&limit=250",
+            &format!(
+                "bestRole=1&sort=bestRoleRating&role={filter_role}&roleMin=40&caMin=115&limit=250"
+            ),
             system,
         )
         .unwrap();
@@ -516,7 +532,7 @@ fn custom_weights_match_sql_filtering_sorting_columns_and_pagination() {
     let id = custom.id.clone();
     roles.push(custom);
     let system = RatingStore::default()
-        .create(&json!({"name":"Custom","roles":roles}))
+        .create(&json!({"name":"Custom","sourceId":BUILTIN.id,"roles":roles}))
         .unwrap();
     for direction in ["asc", "desc"] {
         let query = format!("role={id}&roles={id},af-attack&sort=role:{id}&direction={direction}");
@@ -837,6 +853,80 @@ fn role_search_filters_globally_and_paginates_with_stable_ties() {
         if pair[0]["roleRating"] == pair[1]["roleRating"] {
             assert!(pair[0]["ca"].as_u64().unwrap() >= pair[1]["ca"].as_u64().unwrap());
         }
+    }
+}
+
+#[test]
+fn multiple_role_filters_match_all_or_any_before_paging() {
+    let (_dir, path) = snapshot();
+    let writer = Connection::open(&path).unwrap();
+    for (id, passing, tackling) in [
+        (1, Some(15), 11),
+        (2, Some(13), 16),
+        (3, Some(15), 17),
+        (4, None, 14),
+        (5, Some(19), 19),
+    ] {
+        writer
+            .execute(
+                "UPDATE players SET attr_passing=?,attr_tackling=? WHERE id=?",
+                rusqlite::params![passing, tackling, id],
+            )
+            .unwrap();
+    }
+    drop(writer);
+    let db = storage::open_snapshot(&path).unwrap();
+    let mut system = (*fm_savelens_backend::rating_systems::FM27).clone();
+    system
+        .roles
+        .retain(|role| matches!(role.id.as_str(), "dlp-ip" | "pdm-oop"));
+    for role in &mut system.roles {
+        let attribute = if role.id == "dlp-ip" { "passing" } else { "tackling" };
+        role.weights = Some([(attribute.to_string(), 1.0)].into_iter().collect());
+    }
+    let mut cached = storage::SearchSession::open(&path, &system).unwrap();
+    let query = |filters: Value| {
+        url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("roleFilters", &filters.to_string())
+            .append_pair("caMax", "104")
+            .append_pair("sort", "ca")
+            .append_pair("direction", "asc")
+            .finish()
+    };
+    let rated = |result: &Value| {
+        result["players"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["id"].as_u64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let base = query(json!({"dlp-ip":70,"pdm-oop":75}));
+    for (mode, ids) in [("and", vec![3]), ("or", vec![1, 2, 3])] {
+        let combined = format!("{base}&roleMatch={mode}");
+        let result = storage::search_with_system(&db, &combined, &system).unwrap();
+        assert_eq!(rated(&result), ids);
+        assert_eq!(result["total"], ids.len());
+        assert_eq!(cached.search(&combined).unwrap(), result);
+    }
+    let paged = cached
+        .search(&format!("{base}&roleMatch=or&limit=2&page=2&includeReversePage=1"))
+        .unwrap();
+    assert_eq!(paged["total"], 3);
+    assert_eq!(rated(&paged), [3]);
+    assert_eq!(rated(&paged["reversePage"]), [3, 2]);
+    assert_eq!(
+        rated(&cached.search(&query(json!({"dlp-ip":null}))).unwrap()),
+        [1, 2, 3]
+    );
+    assert!(cached.search(&format!("{base}&roleMatch=all")).is_err());
+    for invalid in [
+        json!({"dlp-ip":101}),
+        json!({"pdm-oop":-1}),
+        json!({"unknown":80}),
+        json!({"dlp-ip":"80"}),
+    ] {
+        assert!(cached.search(&query(invalid)).is_err());
     }
 }
 

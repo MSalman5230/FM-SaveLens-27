@@ -52,6 +52,9 @@ export type Player = {
   roleRating?: number | null;
   roleScores?: Record<string, number | null>;
   bestRole?: { roleId: string; score: number } | null;
+  ipFit?: number | null;
+  oopFit?: number | null;
+  attributes?: Record<string, number | null>;
 };
 export type RatingIdentity = { systemId: string; systemRevision: number };
 export type ScoutingDetails = {
@@ -71,11 +74,14 @@ export type Detail = Player & RatingIdentity & {
   roleRatings: RoleRating[];
   scoutingDetails?: ScoutingDetails;
 };
+export type RolePhase = 'ip' | 'oop';
 export type RoleDefinition = {
   id: string;
   role: string;
   name: string;
-  duty: 'defend' | 'support' | 'attack' | 'stopper' | 'cover';
+  duty?: 'defend' | 'support' | 'attack' | 'stopper' | 'cover';
+  phase?: RolePhase;
+  positions?: string[];
   group: string;
   keyAttributes: string[];
   preferableAttributes: string[];
@@ -95,6 +101,7 @@ export type RoleCatalog = RatingIdentity & {
   version: string;
   modelVersion: string;
   gameVersion: string;
+  evidenceGameVersion?: string;
   keyWeight?: number;
   preferableWeight?: number;
   scale: number;
@@ -113,7 +120,7 @@ export type RatingSystems = {
   recovery?: { message: string };
   backupFilename?: string;
   activeSystemId: string;
-  systems: (Omit<RatingSystem, 'roles'> & { roleCount: number })[];
+  systems: (Omit<RatingSystem, 'roles'> & { roleCount: number; gameVersion?: string })[];
   catalog: RoleCatalog;
 };
 export type Results = RatingIdentity & {
