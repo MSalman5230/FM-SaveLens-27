@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatPlayerMoney, formatReputation } from '../../web/lib/player-values.ts';
+import { formatPlayerMoney, formatReputation, formatWeeklyWage } from '../../web/lib/player-values.ts';
 import { columnMatches, defaultColumns, playerColumns, restoreColumnPreferences, resolveColumnSort } from '../../web/lib/player-columns.ts';
 
 test('optional reputation and value columns preserve saved views and sort independently', () => {
   const available = playerColumns([]);
-  const ids = ['currentReputation', 'homeReputation', 'worldReputation', 'askingPrice', 'marketValue'];
+  const ids = ['currentReputation', 'homeReputation', 'worldReputation', 'askingPrice', 'marketValue', 'weeklyWage'];
   assert.deepEqual(defaultColumns, ['name', 'age', 'club', 'nationalities', 'positions', 'bestRoleRating', 'ca', 'pa']);
   const saved = ['name', 'marketValue', 'currentReputation', 'age'];
   assert.deepEqual(restoreColumnPreferences(JSON.stringify(saved), null, available), saved);
@@ -20,6 +20,13 @@ test('optional reputation and value columns preserve saved views and sort indepe
   assert.equal(available.filter(c => columnMatches(c, 'reputation')).length, 3);
   assert.equal(available.find(c => columnMatches(c, 'sales value'))?.id, 'askingPrice');
   assert.equal(available.find(c => columnMatches(c, 'player value'))?.id, 'marketValue');
+  assert.equal(available.find(c => columnMatches(c, 'contract salary'))?.id, 'weeklyWage');
+});
+
+test('weekly wages preserve exact amounts per week and distinguish no pay from missing data', () => {
+  assert.deepEqual(formatWeeklyWage(343612), { text: '343.61K', title: '343,612 per week (save units)' });
+  assert.deepEqual(formatWeeklyWage(0), { text: '0', title: '0 per week (save units)' });
+  assert.deepEqual(formatWeeklyWage(null), { text: '—', title: 'Weekly wage unavailable' });
 });
 
 test('reputations retain the raw 0–10,000 scale and reject invalid values', () => {

@@ -2,12 +2,22 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { formatBestRole, phaseRatingColumns, roleLabel, rolesForPhase } from '../../web/lib/role-ratings.ts';
+import { eligiblePlayerRoles, formatBestRole, phaseRatingColumns, roleLabel, rolesForPhase } from '../../web/lib/role-ratings.ts';
 import { readRoleFilter, reconcileRoleFilter, replaceRoleFilter, roleFilterSections } from '../../web/lib/role-filter.ts';
 import { editRole, fm27SystemId, ratingModelNote, ratingSystemLabel } from '../../web/lib/rating-systems.ts';
 import type { RoleDefinition } from '../../web/lib/scout-api.ts';
 
 const { roles } = JSON.parse(readFileSync(new URL('../../native/roles_fm27.json', import.meta.url), 'utf8')) as { roles: RoleDefinition[] };
+
+test('a goalkeeper profile exposes the exact outfield role opened from the table', () => {
+  assert.ok(eligiblePlayerRoles(roles, [15]).every(role => role.group === 'Goalkeepers'));
+  const open = eligiblePlayerRoles(roles, [15], 'chf-ip');
+  assert.deepEqual(open.filter(role => role.group !== 'Goalkeepers').map(role => role.id), ['chf-ip']);
+  const columns = phaseRatingColumns(open, [{ roleId: 'chf-ip', score: 80, missingAttributes: [] }], '', '');
+  assert.equal(columns[0].rows.find(({ role }) => role.id === 'chf-ip')?.rating?.score, 80);
+  const keeper = roles.find(role => role.group === 'Goalkeepers')!;
+  assert.deepEqual(eligiblePlayerRoles(roles, [1], keeper.id).filter(role => role.group === 'Goalkeepers'), [keeper]);
+});
 
 test('player role columns apply the same filters while ranking each phase separately', () => {
   const profiles = roles.filter(role => ['cfd-ip', 'chf-ip', 'tf-ip', 'cfd-oop', 'ocf-oop', 'dlp-ip', 'pdm-oop'].includes(role.id));

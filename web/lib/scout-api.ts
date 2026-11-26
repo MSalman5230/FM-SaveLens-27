@@ -20,6 +20,7 @@ export type Job = {
   status: 'running' | 'complete' | 'error' | 'cancelled';
   progress: number;
   message: string;
+  playerCount?: number;
 };
 export type Snapshot = {
   snapshotId: string;
@@ -49,6 +50,7 @@ export type Player = {
   /** Whole save units. FMRTE AskingPrice matches marketValue. */
   askingPrice: number | null;
   marketValue: number | null;
+  weeklyWage: number | null;
   roleRating?: number | null;
   roleScores?: Record<string, number | null>;
   bestRole?: { roleId: string; score: number } | null;

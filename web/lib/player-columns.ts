@@ -3,7 +3,7 @@ import { roleLabel } from './role-ratings.ts';
 
 export type PlayerColumn = { id: string; label: string; sort?: string; roleId?: string; attributeKey?: string; group: string; keywords?: string; description?: string };
 export const defaultColumns = ['name', 'age', 'club', 'nationalities', 'positions', 'bestRoleRating', 'ca', 'pa'];
-export const workspaceColumns = ['name', 'club', 'age', 'positions', 'ca', 'pa', 'askingPrice', 'attr:passing', 'attr:decisions', 'attr:pace', 'attr:stamina', 'ipFit', 'oopFit'];
+export const workspaceColumns = ['name', 'club', 'age', 'positions', 'ca', 'pa', 'askingPrice', 'weeklyWage', 'attr:passing', 'attr:decisions', 'attr:pace', 'attr:stamina', 'ipFit', 'oopFit'];
 export const legacyColumnStorageKey = 'savelens.player-columns.v1';
 export const columnStorageKey = 'savelens.player-columns.v2';
 
@@ -24,6 +24,7 @@ export function playerColumns(roles: RoleDefinition[], attributes: Attribute[] =
     { id: 'worldReputation', label: 'World Reputation', sort: 'worldReputation', group: 'Reputation', description: 'World reputation out of 10,000.' },
     { id: 'askingPrice', label: 'Asking Price', sort: 'askingPrice', group: 'Value', keywords: 'sales sale transfer fmrte', description: 'Matches FMRTE AskingPrice. Uses the same stored valuation as Market Value, rather than an estimated sale fee.' },
     { id: 'marketValue', label: 'Market Value', sort: 'marketValue', group: 'Value', keywords: 'player value valuation', description: 'Player valuation in the FM27 save’s own units, without currency conversion.' },
+    { id: 'weeklyWage', label: 'Weekly Wage', sort: 'weeklyWage', group: 'Value', keywords: 'contract salary pay', description: 'Base contract wage per week in save units. For players on loan, this is the parent contract wage.' },
     ...attributes.map(attribute => ({
       id: `attr:${attribute.key}`, label: attribute.label, sort: attribute.key,
       attributeKey: attribute.key, group: `Attributes · ${attribute.group}`,

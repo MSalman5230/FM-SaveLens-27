@@ -15,7 +15,7 @@ pub(super) fn source(app: &AppState, id: &str) {
         1 AS id,2 AS uid,'Player' AS name,20 AS age,NULL AS club_id,NULL AS club,
         '[]' AS nations,'[]' AS positions,100 AS ca,150 AS pa,
         NULL AS current_reputation,NULL AS home_reputation,NULL AS world_reputation,
-        NULL AS asking_price,NULL AS market_value,{attributes}"
+        NULL AS asking_price,NULL AS market_value,NULL AS weekly_wage,{attributes}"
     ))
     .unwrap();
 }

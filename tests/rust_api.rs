@@ -44,6 +44,68 @@ async fn finish_job(client: &reqwest::Client, url: &str, mut job: Value) -> Valu
 }
 
 #[tokio::test]
+async fn reopening_a_save_repairs_only_its_unusable_snapshot() {
+    let dir = tempfile::tempdir().unwrap();
+    let games = dir.path().join("games");
+    let data = dir.path().join("data");
+    fs::create_dir(&games).unwrap();
+    let source = games.join("career.fm");
+    support::archive(&source, true, "27.0.0+0", 64);
+    let original = fs::read(&source).unwrap();
+    let server = service::start(0, &data).await.unwrap();
+    let url = server.url();
+    let client = reqwest::Client::new();
+    let save = select_save(&client, &url, &games).await;
+    let snapshot = save["snapshotId"].as_str().unwrap();
+    let path = data.join("snapshots").join(format!("{snapshot}.sqlite"));
+    let start = || {
+        client
+            .post(format!("{url}/api/imports"))
+            .json(&json!({"saveId": save["id"]}))
+            .send()
+    };
+    finish_job(&client, &url, value(start().await.unwrap()).await).await;
+    let other_snapshot = data
+        .join("snapshots")
+        .join(format!("{}.sqlite", "f".repeat(64)));
+    fs::copy(&path, &other_snapshot).unwrap();
+    let other_bytes = fs::read(&other_snapshot).unwrap();
+
+    for damage in ["sqlite", "metadata", "schema"] {
+        if damage == "sqlite" {
+            fs::write(&path, b"not a database").unwrap();
+        } else {
+            let db = rusqlite::Connection::open(&path).unwrap();
+            if damage == "metadata" {
+                db.execute("UPDATE metadata SET value='[]'", []).unwrap();
+            } else {
+                db.execute("DROP TABLE players", []).unwrap();
+            }
+        }
+        let saves = value(client.get(format!("{url}/api/saves")).send().await.unwrap()).await;
+        assert_eq!(saves["saves"][0]["cached"], false, "{damage}");
+        let rebuilding = value(start().await.unwrap()).await;
+        assert_eq!(rebuilding["status"], "running", "{damage}");
+        assert_eq!(rebuilding["snapshotId"], snapshot);
+        finish_job(&client, &url, rebuilding).await;
+        let meta = value(
+            client
+                .get(format!("{url}/api/snapshots/{snapshot}"))
+                .send()
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(meta["playerCount"], 64);
+        let cached = value(start().await.unwrap()).await;
+        assert_eq!(cached["message"], "Loaded from local cache");
+    }
+    assert_eq!(fs::read(&other_snapshot).unwrap(), other_bytes);
+    assert_eq!(fs::read(&source).unwrap(), original);
+    server.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn cache_api_clears_all_imports_and_allows_reading_the_same_save_again() {
     let dir = tempfile::tempdir().unwrap();
     let games = dir.path().join("games");

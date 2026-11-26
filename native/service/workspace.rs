@@ -67,6 +67,14 @@ impl AppState {
         self.store_layout("playerWindow", &serde_json::to_string(&layout)?)
     }
 
+    pub(super) fn save_theme(&self, body: &Value) -> Result<()> {
+        let theme = body["theme"]
+            .as_str()
+            .filter(|value| matches!(*value, "light" | "dark"))
+            .ok_or_else(|| Error::query("Theme must be light or dark."))?;
+        self.store_layout("theme", &serde_json::to_string(theme)?)
+    }
+
     fn store_layout(&self, name: &str, value: &str) -> Result<()> {
         self.workspace_db()?.execute(
             "INSERT INTO layouts (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
@@ -246,5 +254,21 @@ mod tests {
         }
         drop(app);
         assert_eq!(AppState::open(dir.path()).unwrap().layout().unwrap()["playerWindow"], moved);
+    }
+
+    #[test]
+    fn appearance_persists_across_restart_without_altering_other_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = AppState::open(dir.path()).unwrap();
+        app.save_layout("columns", &json!({"ids":["name","pa"]})).unwrap();
+        let save = |theme: Value| app.api("PUT", "/api/layout/theme", "", json!({"theme":theme}));
+        assert_eq!(save(json!("dark")).unwrap().0, 200);
+        assert!(save(json!("sepia")).is_err());
+        assert!(save(json!(true)).is_err());
+        drop(app);
+        let reopened = AppState::open(dir.path()).unwrap();
+        assert_eq!(reopened.layout().unwrap(), json!({"theme":"dark","columns":["name","pa"]}));
+        reopened.save_theme(&json!({"theme":"light"})).unwrap();
+        assert_eq!(reopened.layout().unwrap()["theme"], "light");
     }
 }

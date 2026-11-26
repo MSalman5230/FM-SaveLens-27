@@ -16,8 +16,8 @@ import { join, resolve, sep } from "node:path";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
-import { SaveArchive, SaveError } from "../server/parser/archive.ts";
-import { readNames } from "../server/parser/strings.ts";
+import { SaveArchive, SaveError } from "./reference/parser/archive.ts";
+import { readNames } from "./reference/parser/strings.ts";
 const source = join(process.env.FM_SAVELENS_27_FIXTURE_DIR || "tests/fixtures/private", "fmlens27-test-save.fm");
 test("Truncated archives and absent name tables return clear format errors", () => {
   const root = mkdtempSync(join(tmpdir(), "fm27-format-"));
@@ -148,6 +148,14 @@ test(
     const yamal = rated.players.find((p: any) => p.uid === 2000256231);
     assert.ok(yamal);
     const profile = (await call(path + "/" + yamal.id)).value;
+    assert.equal(yamal.weeklyWage, 343612);
+    assert.equal(profile.weeklyWage, yamal.weeklyWage);
+    const budget = (await call(path + "?weeklyWageMax=10000&sort=weeklyWage&direction=desc&limit=25")).value;
+    assert.ok(budget.total > 25 && budget.total < meta.playerCount);
+    assert.ok(budget.players.every((p: any, index: number) => p.weeklyWage !== null && p.weeklyWage <= 10000
+      && (index === 0 || p.weeklyWage <= budget.players[index - 1].weeklyWage)));
+    assert.equal((await call(path + "?q=Lamine%20Yamal&weeklyWageMax=343611")).value.total, 0);
+    assert.equal((await call(path + "?q=Lamine%20Yamal&weeklyWageMax=343612")).value.players[0].uid, yamal.uid);
     for (const id of ["iw-ip", "tw-oop"]) {
       const role = catalog.roles.find((role: any) => role.id === id);
       const all = [...role.keyAttributes.map((key: string) => [key, 2]), ...role.preferableAttributes.map((key: string) => [key, 1])];
@@ -196,6 +204,7 @@ test(
       "direction=sideways",
       "limit=0",
       "attr_pace=21",
+      "weeklyWageMax=-1",
     ])
       assert.equal((await call(path + "?" + query)).status, 400, query);
     for (const field of ['age', 'ca', 'pa']) {

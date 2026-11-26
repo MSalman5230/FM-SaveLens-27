@@ -80,9 +80,9 @@ export type RoleFamily = {
   bestScore: number | null;
 };
 
-export function eligiblePlayerRoles(roles: RoleDefinition[], positionRatings: number[]) {
+export function eligiblePlayerRoles(roles: RoleDefinition[], positionRatings: number[], selectedRoleId = '') {
   const goalkeeper = (positionRatings[0] ?? 0) >= 15;
-  return roles.filter(role => (role.group === 'Goalkeepers') === goalkeeper);
+  return roles.filter(role => role.id === selectedRoleId || (role.group === 'Goalkeepers') === goalkeeper);
 }
 
 export function rolesForPhase(roles: RoleDefinition[], phase: RolePhase, position = '') {

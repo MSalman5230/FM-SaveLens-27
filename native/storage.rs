@@ -18,7 +18,7 @@ use search_cache::OrderCache;
 pub use search_cache::SearchSession;
 
 static COUNTRIES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../server/parser/nations.json")).expect("country catalog")
+    serde_json::from_str(include_str!("parser/nations.json")).expect("country catalog")
 });
 pub fn nation_name(id: u32) -> String {
     COUNTRIES
@@ -50,10 +50,10 @@ pub fn create_snapshot(
         id INTEGER PRIMARY KEY,uid INTEGER NOT NULL,name TEXT NOT NULL,full_name TEXT NOT NULL,search_name TEXT NOT NULL,
         age INTEGER,club_id INTEGER,club TEXT,nation_id INTEGER,nations TEXT NOT NULL,positions TEXT NOT NULL,position_mask INTEGER NOT NULL,
         ca INTEGER,pa INTEGER,current_reputation INTEGER,home_reputation INTEGER,world_reputation INTEGER,
-        asking_price INTEGER,market_value INTEGER,{attributes},detail TEXT NOT NULL);"))?;
+        asking_price INTEGER,market_value INTEGER,weekly_wage INTEGER,{attributes},detail TEXT NOT NULL);"))?;
     let tx = db.transaction()?;
     {
-        let placeholders = vec!["?"; 20 + CATALOG.attributes.len()].join(",");
+        let placeholders = vec!["?"; 21 + CATALOG.attributes.len()].join(",");
         let mut insert = tx.prepare(&format!("INSERT INTO players VALUES ({placeholders})"))?;
         for p in &save.players {
             check(cancel)?;
@@ -94,6 +94,7 @@ pub fn create_snapshot(
                     .map_or(SqlValue::Null, |v| (v as i64).into()),
                 p.asking_price.map_or(SqlValue::Null, SqlValue::Integer),
                 p.market_value.map_or(SqlValue::Null, SqlValue::Integer),
+                p.weekly_wage.map_or(SqlValue::Null, |v| i64::from(v).into()),
             ];
             values.extend(CATALOG.attributes.iter().map(|a| {
                 p.attributes
@@ -146,7 +147,7 @@ pub fn create_snapshot(
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
         });
-        let result = db.execute_batch("CREATE INDEX idx_players_pa ON players(pa DESC,ca DESC,id); CREATE INDEX idx_players_ca ON players(ca); CREATE INDEX idx_players_age ON players(age); CREATE INDEX idx_players_club ON players(club_id); CREATE INDEX idx_players_nation ON players(nation_id); PRAGMA optimize;");
+        let result = db.execute_batch("CREATE INDEX idx_players_pa ON players(pa DESC,ca DESC,id); CREATE INDEX idx_players_ca ON players(ca); CREATE INDEX idx_players_age ON players(age); CREATE INDEX idx_players_club ON players(club_id); CREATE INDEX idx_players_nation ON players(nation_id); CREATE INDEX idx_players_wage ON players(weekly_wage); PRAGMA optimize;");
         done.store(true, std::sync::atomic::Ordering::Relaxed);
         check(cancel)?;
         result?;
@@ -165,6 +166,9 @@ pub fn metadata(db: &Connection) -> Result<Value> {
         r.get(0)
     })?;
     let mut m: Value = serde_json::from_str(&raw)?;
+    if !m.is_object() {
+        return Err(Error::query("Invalid snapshot metadata."));
+    }
     m["stale"] = json!(
         std::fs::metadata(m["sourcePath"].as_str().unwrap_or("")).map_or(true, |s| {
             s.len() != m["sourceSize"].as_u64().unwrap_or(0)
@@ -174,6 +178,27 @@ pub fn metadata(db: &Connection) -> Result<Value> {
     );
     Ok(m)
 }
+
+pub(crate) fn validated_cache(path: &Path, id: &str, check_integrity: bool) -> Result<bool> {
+    let db = open_snapshot(path)?;
+    require_current_snapshot(&db)?;
+    let meta = metadata(&db)?;
+    if meta["snapshotId"].as_str() != Some(id)
+        || meta["stale"].as_bool() != Some(false)
+        || !meta["sourceName"].is_string()
+        || !meta["gameDate"].is_string()
+        || meta["playerCount"].as_u64().is_none_or(|count| count == 0)
+        || ["warnings", "nations", "clubs"]
+            .iter()
+            .any(|key| !meta[*key].is_array())
+    {
+        return Ok(false);
+    }
+    // Listing is a cheap probe. Only an explicit read checks the SQLite pages.
+    Ok(!check_integrity
+        || db.query_row("PRAGMA quick_check(1)", [], |row| row.get::<_, String>(0))? == "ok")
+}
+
 pub fn player(db: &Connection, id: u32) -> Result<Value> {
     player_with_system(db, id, &crate::rating_systems::BUILTIN)
 }
@@ -210,10 +235,10 @@ pub fn search_with_system(
 
 fn require_current_snapshot(db: &Connection) -> Result<()> {
     let count: i64 = db.query_row(
-        "SELECT COUNT(*) FROM pragma_table_info('players') WHERE name IN ('current_reputation','home_reputation','world_reputation','asking_price','market_value')",
+        "SELECT COUNT(*) FROM pragma_table_info('players') WHERE name IN ('current_reputation','home_reputation','world_reputation','asking_price','market_value','weekly_wage')",
         [], |row| row.get(0),
     )?;
-    if count != 5 {
+    if count != 6 {
         return Err(Error::new("STALE_SNAPSHOT", "This snapshot uses an older player format. Read the save again to refresh its players."));
     }
     Ok(())
@@ -261,6 +286,10 @@ fn search_impl(
     }
     if let Some(max) = integer("askingPriceMax", 0, 9_007_199_254_740_991)? {
         clauses.push("asking_price <= ?".into());
+        args.push(max.into());
+    }
+    if let Some(max) = integer("weeklyWageMax", 0, 9_007_199_254_740_991)? {
+        clauses.push("weekly_wage <= ?".into());
         args.push(max.into());
     }
     let role = params
@@ -430,6 +459,7 @@ fn search_impl(
         "worldReputation" => "world_reputation".into(),
         "askingPrice" => "asking_price".into(),
         "marketValue" => "market_value".into(),
+        "weeklyWage" => "weekly_wage".into(),
         "bestRoleRating" if cache.is_some() => {
             "(SELECT score FROM session.best WHERE id=players.id)".into()
         }
@@ -480,6 +510,7 @@ fn search_impl(
             | "worldReputation"
             | "askingPrice"
             | "marketValue"
+            | "weeklyWage"
             | "ipFit"
             | "oopFit"
     ) || sort.starts_with("role:") || CATALOG.attributes.iter().any(|attribute| attribute.key == sort)
@@ -515,7 +546,7 @@ fn search_impl(
         args.extend([limit.into(), ((page - 1) * limit).into()]);
         (total, format!("{condition} ORDER BY {column} {direction}{null_order}, ca DESC, id ASC LIMIT ? OFFSET ?"))
     };
-    let mut stmt=db.prepare(&format!("SELECT id,uid,name,age,club_id,club,nations,positions,ca,pa,{score_select} AS roleRating,current_reputation,home_reputation,world_reputation,asking_price,market_value FROM players {selection}"))?;
+    let mut stmt=db.prepare(&format!("SELECT id,uid,name,age,club_id,club,nations,positions,ca,pa,{score_select} AS roleRating,current_reputation,home_reputation,world_reputation,asking_price,market_value,weekly_wage FROM players {selection}"))?;
     let rows = stmt.query_map(params_from_iter(&args), |r| {
         Ok((
             r.get::<_, u32>(0)?,
@@ -535,6 +566,7 @@ fn search_impl(
                 r.get(13)?,
                 r.get(14)?,
                 r.get(15)?,
+                r.get(16)?,
             ],
         ))
     })?;
@@ -551,6 +583,7 @@ fn search_impl(
             "worldReputation",
             "askingPrice",
             "marketValue",
+            "weeklyWage",
         ]
         .into_iter()
         .zip(extra)

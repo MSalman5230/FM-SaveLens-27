@@ -5,8 +5,9 @@ import { readClubs } from "./clubs.ts";
 import { readTeams } from "./teams.ts";
 import { ATTRIBUTES, POSITIONS, displayAttribute } from "./attributes.ts";
 import { playerValue, scoutingDetails } from "./details.ts";
+import { weeklyWage } from "./contracts.ts";
 
-export const PARSER_VERSION = "fm27-ts-1";
+export const PARSER_VERSION = "fm27-ts-2";
 export const FORMAT_VERSION = "27.0.0+0";
 export type Player = {
   id: number;
@@ -27,6 +28,7 @@ export type Player = {
   /** Whole save units. FMRTE AskingPrice matches the stored marketValue. */
   askingPrice: number | null;
   marketValue: number | null;
+  weeklyWage: number | null;
   positions: string[];
   positionRatings: number[];
   attributes: Record<string, number>;
@@ -66,10 +68,12 @@ export function parseSave(
     const b = a.member("game_db.dat");
     if (b.length < 40)
       throw new SaveError("TRUNCATED", "The player database header is incomplete.");
-    const day = b.readUInt16LE(30) & 511,
-      year = b.readUInt16LE(32);
-    if (day < 1 || day > 366 || year < 2020 || year > 2300)
+    const clock = [50, 30].filter(at => at + 4 <= b.length)
+      .map(at => ({ day: b.readUInt16LE(at) & 511, year: b.readUInt16LE(at + 2) }))
+      .find(({ day, year }) => day >= 1 && day <= 366 && year >= 2020 && year <= 2300);
+    if (!clock)
       throw new SaveError("UNSUPPORTED_DATE", "Could not read the in-game date.");
+    const { day, year } = clock;
     const gameDate = dateOf(year, day);
     onProgress(23, "Resolving player names");
     const names = readNames(b);
@@ -125,6 +129,7 @@ export function parseSave(
         worldReputation: a.worldReputation,
         askingPrice: marketValue,
         marketValue,
+        weeklyWage: weeklyWage(b, a.offset, p.offset, p.id, year * 512 + day),
         positions: POSITIONS.filter((_, i) => a.positions[i] >= 15),
         positionRatings: a.positions,
         attributes,

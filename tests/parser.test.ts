@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { parseSave } from "../server/parser/index.ts";
-import nations from "../server/parser/nations.json" with { type: "json" };
+import { parseSave } from "./reference/parser/index.ts";
+import nations from "../native/parser/nations.json" with { type: "json" };
 
 const file = join(process.env.FM_SAVELENS_27_FIXTURE_DIR || "tests/fixtures/private", "fmlens27-test-save.fm");
 const folder = new URL("../players-crosscheck/", import.meta.url);
@@ -27,12 +27,16 @@ const clubs: Record<number, string> = {
 test("FM27 save agrees with all seven supplied FMRTE exports", { skip: !existsSync(file) }, () => {
   const save = parseSave(file);
   assert.equal(save.formatVersion, "27.0.0+0");
-  assert.equal(save.gameDate, "2026-10-14");
+  assert.equal(save.gameDate, "2026-07-18");
   assert.equal(save.players.length, 76618);
   assert.equal(new Set(save.players.map(p => p.id)).size, save.players.length);
   assert.equal(new Set(save.players.map(p => p.uid)).size, save.players.length);
   assert.equal(save.players.length, save.diagnostics.abilityBlocks);
   assert.equal(save.diagnostics.ambiguous + save.diagnostics.unbound, 0);
+  // Compared by the verified public player ID with the separate fmsave reader.
+  // Includes a parent-club contract, a renewal, and a not-yet-effective deal.
+  const knownWages = new Map([[28067800, 270000], [29221846, 336825], [2000330201, 55], [2000256231, 343612]]);
+  for (const [uid, wage] of knownWages) assert.equal(save.players.find(p => p.uid === uid)?.weeklyWage, wage);
 
   const files = readdirSync(folder).filter(name => name.endsWith(".json"));
   assert.equal(files.length, 7);

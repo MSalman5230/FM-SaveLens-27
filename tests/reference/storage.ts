@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { ATTRIBUTES, POSITIONS } from "./parser/attributes.ts";
 import type { ParsedSave } from "./parser/index.ts";
-import countries from "./parser/nations.json" with { type: "json" };
+import countries from "../../native/parser/nations.json" with { type: "json" };
 export const nationName = (id: number) =>
   (countries as Record<string, string>)[id] ?? `Nation ${id}`;
 export function normalize(value: string) {
@@ -14,7 +14,7 @@ export function createSnapshot(path: string, save: ParsedSave, meta: Record<stri
    id INTEGER PRIMARY KEY,uid INTEGER NOT NULL,name TEXT NOT NULL,full_name TEXT NOT NULL,search_name TEXT NOT NULL,
    age INTEGER,club_id INTEGER,club TEXT,nation_id INTEGER,nations TEXT NOT NULL,positions TEXT NOT NULL,position_mask INTEGER NOT NULL,
    ca INTEGER,pa INTEGER,current_reputation INTEGER,home_reputation INTEGER,world_reputation INTEGER,
-   asking_price INTEGER,market_value INTEGER,${ATTRIBUTES.map((a) => `attr_${a.key} INTEGER`).join(",")},detail TEXT NOT NULL
+   asking_price INTEGER,market_value INTEGER,weekly_wage INTEGER,${ATTRIBUTES.map((a) => `attr_${a.key} INTEGER`).join(",")},detail TEXT NOT NULL
   );`);
     const columns = [
       "id",
@@ -31,7 +31,7 @@ export function createSnapshot(path: string, save: ParsedSave, meta: Record<stri
       "position_mask",
       "ca",
       "pa",
-      "current_reputation", "home_reputation", "world_reputation", "asking_price", "market_value",
+      "current_reputation", "home_reputation", "world_reputation", "asking_price", "market_value", "weekly_wage",
       ...ATTRIBUTES.map((a) => "attr_" + a.key),
       "detail",
     ];
@@ -62,6 +62,7 @@ export function createSnapshot(path: string, save: ParsedSave, meta: Record<stri
         p.worldReputation,
         p.askingPrice,
         p.marketValue,
+        p.weeklyWage ?? null,
         ...ATTRIBUTES.map((a) => p.attributes[a.key] ?? null),
         JSON.stringify(detail),
       );
@@ -88,7 +89,7 @@ export function createSnapshot(path: string, save: ParsedSave, meta: Record<stri
     };
     db.prepare("INSERT INTO metadata VALUES (?,?)").run("snapshot", JSON.stringify(metadata));
     db.exec(
-      "COMMIT; CREATE INDEX idx_players_pa ON players(pa DESC,ca DESC,id); CREATE INDEX idx_players_ca ON players(ca); CREATE INDEX idx_players_age ON players(age); CREATE INDEX idx_players_club ON players(club_id); CREATE INDEX idx_players_nation ON players(nation_id); PRAGMA optimize;",
+      "COMMIT; CREATE INDEX idx_players_pa ON players(pa DESC,ca DESC,id); CREATE INDEX idx_players_ca ON players(ca); CREATE INDEX idx_players_age ON players(age); CREATE INDEX idx_players_club ON players(club_id); CREATE INDEX idx_players_nation ON players(nation_id); CREATE INDEX idx_players_wage ON players(weekly_wage); PRAGMA optimize;",
     );
   } finally {
     db.close();
@@ -106,6 +107,11 @@ export function searchPlayers(db: DatabaseSync, params: URLSearchParams) {
     return n;
   };
   const q = params.get("q")?.trim();
+  const wageMax = integer("weeklyWageMax", 0, Number.MAX_SAFE_INTEGER);
+  if (wageMax !== undefined) {
+    where.push("weekly_wage <= ?");
+    args.push(wageMax);
+  }
   if (q) {
     if (q.length > 200) throw new QueryError("Search text is too long.");
     where.push("search_name LIKE ? ESCAPE '\\'");
@@ -181,6 +187,7 @@ export function searchPlayers(db: DatabaseSync, params: URLSearchParams) {
     worldReputation: "world_reputation",
     askingPrice: "asking_price",
     marketValue: "market_value",
+    weeklyWage: "weekly_wage",
     ...Object.fromEntries(ATTRIBUTES.map((a) => [a.key, "attr_" + a.key])),
   };
   if (!fields[sort]) throw new QueryError("Unsupported sort column.");
@@ -200,8 +207,8 @@ export function searchPlayers(db: DatabaseSync, params: URLSearchParams) {
     .prepare(
       `SELECT id,uid,name,age,club_id,club,nations,positions,ca,pa,
        current_reputation AS currentReputation,home_reputation AS homeReputation,world_reputation AS worldReputation,
-       asking_price AS askingPrice,market_value AS marketValue
-       FROM players ${condition} ORDER BY ${fields[sort]} ${dir}${['currentReputation', 'homeReputation', 'worldReputation', 'askingPrice', 'marketValue'].includes(sort) ? ' NULLS LAST' : ''}, ca DESC, id ASC LIMIT ? OFFSET ?`,
+       asking_price AS askingPrice,market_value AS marketValue,weekly_wage AS weeklyWage
+       FROM players ${condition} ORDER BY ${fields[sort]} ${dir}${['currentReputation', 'homeReputation', 'worldReputation', 'askingPrice', 'marketValue', 'weeklyWage'].includes(sort) ? ' NULLS LAST' : ''}, ca DESC, id ASC LIMIT ? OFFSET ?`,
     )
     .all(...args, limit, (page - 1) * limit);
   return {

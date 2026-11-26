@@ -1,4 +1,7 @@
 {
+  "build": {
+    "beforeBuildCommand": "npm run build"
+  },
   "bundle": {
     "resources": { "../target/release/fm-savelens-27-server.exe": "fm-savelens-27-server.exe" },
     "windows": {

@@ -1,12 +1,12 @@
 # FM27 reader format
 
-The Rust reader under `native/parser` ships with the app. The TypeScript reference under `server/parser` enables deterministic parity checks. Both parse the save itself. Neither needs a running game or FMRTE.
+The Rust reader under `native/parser` ships with the app. The TypeScript reference under `tests/reference/parser` enables deterministic parity checks. Both parse the save itself. Neither needs a running game or FMRTE.
 
 ## Archive and date
 
 The outer FMF header is 26 bytes. It begins with `02 01 66 6d 66 2e 08`. The little-endian pointer at +9, adjusted by +9, locates the nested Zstandard index. Manifest entries give member names, offsets, compressed sizes and plain sizes. Compression byte +25 is 0 for plain or 3 for Zstandard. Bounds and decompressed sizes are checked, and only `game_info.dat` and `game_db.dat` are loaded.
 
-The reader gates on internal version `27.0.0+0` at `game_info.dat[12..20]`. In `game_db.dat`, the game date is the one-based day of year masked with 511 at +30 and the little-endian year at +32. This is distinct from the save creation date in the info member.
+The reader gates on internal version `27.0.0+0` at `game_info.dat[12..20]`. In `game_db.dat`, the current simulation date is the one-based day of year masked with 511 at +50 and the little-endian year at +52. This agrees with the save summary. The reader falls back to +30/+32 for older headers without a valid clock at +50. The earlier date can be several months ahead of the simulation clock, so it must not override a valid clock when evaluating contracts.
 
 ## Players and ownership
 
@@ -39,6 +39,12 @@ The 54 ratings display as raw ÷ 5 rounded to the nearest integer and clamped to
 The four international totals are **u16 senior caps, u16 senior goals, u8 U21 caps, u8 U21 goals**. The optional, variable-length region before the name record is identified by its prefix, sentinel date and a date repeated from ability +59. A missing or non-unique signature yields null. The preferred-moves bitmask is an unsigned 64-bit value immediately before the name record, when its type tag validates. The detail API returns it as a decimal string to preserve precision.
 
 Raw valuation is returned as both `askingPrice` and `marketValue`. Applying the FM24 euro conversion does not match the FM27 exports. The amount has no asserted currency or separate negotiated price. Reputations and valuations are sortable and nulls sort last.
+
+## Weekly wage
+
+The base weekly contract wage is a little-endian u32 at +17 from the registration's date marker. The player entity ID at +5 must match the already-verified owner, and the terms and registration must both fit before that player's name block. The contract's end date and the variable number of 29-byte event rows locate its terms. The most recent active renewal at the same team wins. Future or expired agreements and separate borrowing-club wage contributions do not count. For loans, the parent contract supplies the wage. Unknown and ambiguous amounts are null rather than zero. No currency conversion is applied.
+
+The registration and terms layout was cross-checked against [fmsave's contract reader](https://github.com/rhiever/fmsave/blob/1bb9403d09bb237d03f2690e302863d154c9c3cb/src/fmsave/readers/contracts.py) and [fm-open-scout's format notes](https://github.com/YanivGabay/fm-open-scout/blob/f526f4a4fe839296b7a9a47437ba5632b21b2802/FORMAT.md#46-contracts-wages-transfers-contractsrs).
 
 ## Clubs and boundaries
 

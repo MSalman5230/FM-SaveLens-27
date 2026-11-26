@@ -11,7 +11,9 @@ import {
   X,
   Database,
   LoaderCircle,
+  Moon,
   Star,
+  Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,10 +53,10 @@ import { RoleFilterDialog } from "@/components/role-filter-dialog";
 import { PlayerWindow } from "@/components/player-window";
 import { defaultPlayerWindowLayout, type PlayerWindowLayout } from "@/lib/player-window";
 import { useDesktopTitleBar, WindowControls } from "@/components/window-controls";
-import { defaultToolbar, normalizeToolbar, toolbarFields } from "@/lib/filter-toolbar";
+import { clearClubOnSnapshotChange, defaultToolbar, normalizeToolbar, toolbarFields } from "@/lib/filter-toolbar";
 import { readAttributeRanges, replaceAttributeRanges } from "@/lib/attribute-filters";
 import { readRoleFilter, reconcileRoleFilter, replaceRoleFilter, type RoleRatingFilter } from "@/lib/role-filter";
-import { formatPlayerMoney } from "@/lib/player-values";
+import { formatPlayerMoney, formatWeeklyWage } from "@/lib/player-values";
 import { PositionFilter, PositionMatching } from "@/components/position-filter";
 import { PlayerRangeFilter } from "@/components/player-range-filter";
 import { playerRanges } from "@/lib/range-filter";
@@ -165,6 +167,7 @@ function Choice({
   );
 }
 const groups = ["Technical", "Mental", "Physical", "Goalkeeping", "Feet", "Hidden"];
+type AppTheme = "light" | "dark";
 const defaultFilters: Record<string, string> = {
   q: "",
   club: "",
@@ -179,6 +182,7 @@ const defaultFilters: Record<string, string> = {
   paMin: "",
   paMax: "",
   askingPriceMax: "",
+  weeklyWageMax: "",
 };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function ratingClass(v: number | null | undefined) {
@@ -212,6 +216,8 @@ export default function Home() {
   const [columnIds, setColumnIds] = useState<string[]>(workspaceColumns);
   const [toolbarIds, setToolbarIds] = useState<string[]>(defaultToolbar);
   const [playerWindowLayout, setPlayerWindowLayout] = useState(defaultPlayerWindowLayout);
+  const [theme, setTheme] = useState<AppTheme | null>(null);
+  useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark"); }, [theme]);
   const layoutWrite = useRef(Promise.resolve());
   const availableColumns = useMemo(() => playerColumns(roleCatalog?.roles ?? [], attributes), [roleCatalog, attributes]);
   const displayedColumns = useMemo(() => columnIds.flatMap(id => availableColumns.filter(column => column.id === id)), [columnIds, availableColumns]);
@@ -222,6 +228,7 @@ export default function Home() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null),
     [job, setJob] = useState<Job | null>(null),
     [starting, setStarting] = useState(false);
+  const requestedRead = useRef<string | null>(null);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [initializing, setInitializing] = useState(true);
@@ -243,6 +250,7 @@ export default function Home() {
   const [searchResponse, setSearchResponse] = useState<ScopedValue<Results> | null>(null),
     [spinnerKey, setSpinnerKey] = useState<string | null>(null),
     [searchError, setSearchError] = useState("");
+  const [searchRetry, setSearchRetry] = useState(0);
   const [highlightedId, setHighlightedId] = useState<number | null>(null);
   const [shortlist, setShortlist] = useState<ScopedValue<number[]> | null>(null);
   const [shortlistVersion, setShortlistVersion] = useState(0);
@@ -285,15 +293,32 @@ export default function Home() {
     const list = await cacheApi<{ saves: SaveFile[] }>("/saves");
     applySaves(list.saves, preferSnapshot);
   }, [applySaves, cacheApi]);
-  const loadSnapshot = useCallback(async (id: string) => {
-    const meta = await cacheApi<Snapshot>("/snapshots/" + id);
+  const finishRead = useCallback(async (completed: Job, message: string) => {
+    // A job already running at startup can update the save list, but only a
+    // Read save click in this window authorizes opening its player data.
+    if (requestedRead.current !== completed.id) {
+      await refresh();
+      return;
+    }
+    const meta = await cacheApi<Snapshot>("/snapshots/" + completed.snapshotId);
+    if (requestedRead.current !== completed.id) return;
+    if (meta.snapshotId === snapshotId && completed.playerCount !== undefined) {
+      // A repaired index has the same snapshot ID but needs a new search.
+      pageCache.clear();
+      setSearchResponse(null);
+      setSearchRetry(attempt => attempt + 1);
+    }
+    setPlayerFilters(current => clearClubOnSnapshotChange(current, snapshotId, meta.snapshotId));
+    setSavedFilters(current => clearClubOnSnapshotChange(current, snapshotId, meta.snapshotId));
     setSnapshot(meta);
     setDetailId(null);
     setHighlightedId(null);
     setView("players");
     setShortlistError("");
     setPage(1);
-  }, [cacheApi]);
+    await refresh(completed.snapshotId);
+    if (requestedRead.current === completed.id) setNotice(message);
+  }, [cacheApi, refresh, snapshotId, pageCache]);
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -302,7 +327,7 @@ export default function Home() {
           cacheApi<{ folder: string; lastSnapshot?: string; activeJob: Job | null; cacheRevision: string }>("/settings"),
           api<{ attributes: Attribute[]; positions: string[] }>("/attributes"),
           api<RoleCatalog>("/roles"),
-          api<{ filters?: string[]; columns?: string[]; playerWindow?: PlayerWindowLayout }>("/layout").catch(() => null),
+          api<{ filters?: string[]; columns?: string[]; playerWindow?: PlayerWindowLayout; theme?: AppTheme }>("/layout").catch(() => null),
         ]);
         if (!live) return;
         cacheLifecycle.observe(settings.cacheRevision);
@@ -329,19 +354,22 @@ export default function Home() {
         setDirection(nextSort.direction);
         setToolbarIds(normalizeToolbar(layout?.filters));
         if (layout?.playerWindow) setPlayerWindowLayout(layout.playerWindow);
+        setTheme(layout?.theme === "dark" ? "dark" : "light");
         setJob(settings.activeJob);
         await refresh(settings.lastSnapshot);
-        if (settings.lastSnapshot) await loadSnapshot(settings.lastSnapshot);
       } catch (e) {
         if (live && !isCacheAbort(e)) setError(errorText(e));
       } finally {
-        if (live) setInitializing(false);
+        if (live) {
+          setTheme(current => current ?? "light");
+          setInitializing(false);
+        }
       }
     })();
     return () => {
       live = false;
     };
-  }, [refresh, loadSnapshot, cacheLifecycle, cacheApi]);
+  }, [refresh, cacheLifecycle, cacheApi]);
   useEffect(() => {
     if (!jobId || jobStatus !== "running" || clearingCache) return;
     let cancelled = false,
@@ -352,9 +380,7 @@ export default function Home() {
         if (cancelled) return;
         setJob(next);
         if (next.status === "complete") {
-          await loadSnapshot(next.snapshotId);
-          await refresh(next.snapshotId);
-          setNotice("Save loaded. Player ratings are ready.");
+          await finishRead(next, "Save loaded. Player ratings are ready.");
         } else if (next.status === "error") setError(next.message);
         else if (next.status === "running") timer = setTimeout(poll, 450);
       } catch (e) {
@@ -369,7 +395,7 @@ export default function Home() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [jobId, jobStatus, loadSnapshot, refresh, cacheApi, clearingCache]);
+  }, [jobId, jobStatus, finishRead, cacheApi, clearingCache]);
   // Recheck the source when returning to the app after playing or saving in FM.
   useEffect(() => {
     if (!snapshotId || clearingCache) return;
@@ -417,9 +443,13 @@ export default function Home() {
   const searching = Boolean(snapshotId && roleCatalog && !result && !searchError);
   const showSearchSpinner = searching && spinnerKey === searchKey;
   const searchMessage = pageCache.prepared ? 'Searching players…' : 'Preparing player ratings…';
+  const listLoadingMessage = initializing ? "Opening your workspace…"
+    : starting || running ? "Reading save…"
+      : showSearchSpinner ? searchMessage : "";
   const unloadCache = useCallback(() => {
     cacheLifecycle.cancel();
     pageCache.clear();
+    requestedRead.current = null;
     setSnapshot(null); setDetailId(null); setDetailResponse(null); setDetailRole('');
     setSearchResponse(null); setSpinnerKey(null); setSearchError(''); setDetailError('');
     setJob(null); setStarting(false); setPlayerFilters(defaultFilters); setSavedFilters(defaultFilters); setPage(1);
@@ -474,7 +504,7 @@ export default function Home() {
       onSettled: () => { clearTimeout(spinner); setSpinnerKey(null); },
     });
     return () => { clearTimeout(spinner); stop(); };
-  }, [snapshotId, query, searchKey, roleCatalog, refreshRoleCatalog, pageCache, filters, cacheApi, clearingCache, observeCacheRevision]);
+  }, [snapshotId, query, searchKey, roleCatalog, refreshRoleCatalog, pageCache, filters, cacheApi, clearingCache, observeCacheRevision, searchRetry]);
   // Clear the previous player's remote data before requesting another identity.
   // oxlint-disable-next-line react/react-compiler
   useEffect(() => {
@@ -507,15 +537,23 @@ export default function Home() {
     saveLayout("columns", { ids: next });
     return next;
   }
-  function saveLayout(kind: "filters" | "columns" | "player-window", value: { ids: string[] } | PlayerWindowLayout) {
+  function saveLayout(kind: "filters" | "columns" | "player-window" | "theme", value: { ids: string[] } | PlayerWindowLayout | { theme: AppTheme }) {
     layoutWrite.current = layoutWrite.current.then(async () => {
       try { await api(`/layout/${kind}`, { method: "PUT", body: JSON.stringify(value) }); }
-      catch (e) { setError(`Could not save your ${kind === "player-window" ? "player window" : kind} layout. ${errorText(e)}`); }
+      catch (e) {
+        const preference = kind === "theme" ? "theme" : `${kind === "player-window" ? "player window" : kind} layout`;
+        setError(`Could not save your ${preference}. ${errorText(e)}`);
+      }
     });
   }
   function changePlayerWindow(layout: PlayerWindowLayout) {
     setPlayerWindowLayout(layout);
     saveLayout("player-window", layout);
+  }
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    saveLayout("theme", { theme: next });
   }
   function changeToolbar(ids: string[]) {
     const next = normalizeToolbar(ids);
@@ -602,7 +640,7 @@ export default function Home() {
     setClearingCache(value);
   }
   async function importSave() {
-    if (!selected || clearingCache) return;
+    if (!selected || initializing || running || starting || clearingCache) return;
     setStarting(true);
     setError("");
     setNotice("");
@@ -611,11 +649,10 @@ export default function Home() {
         method: "POST",
         body: JSON.stringify({ saveId: selected }),
       });
+      requestedRead.current = next.id;
       setJob(next);
       if (next.status === "complete") {
-        await loadSnapshot(next.snapshotId);
-        await refresh(next.snapshotId);
-        setNotice("Loaded from your local cache.");
+        await finishRead(next, "Loaded from your local cache.");
       }
     } catch (e) {
       if (!isCacheAbort(e)) setError(errorText(e));
@@ -628,7 +665,7 @@ export default function Home() {
     try {
       const next = await cacheApi<Job>("/imports/" + job.id, { method: "DELETE" });
       setJob(next);
-      if (next.status === "complete") await loadSnapshot(next.snapshotId);
+      if (next.status === "complete") await finishRead(next, "Save loaded. Player ratings are ready.");
       else setNotice("Import cancelled.");
     } catch (e) {
       if (!isCacheAbort(e)) setError(errorText(e));
@@ -643,6 +680,7 @@ export default function Home() {
         body: JSON.stringify({ folder: folderDraft }),
       });
       setFolder(settings.folder);
+      requestedRead.current = null;
       setSnapshot(null);
       setDetailId(null);
       setSearchResponse(null);
@@ -730,14 +768,18 @@ export default function Home() {
     } else {
       const raw = filters[id] ?? "";
       value = raw ? `≤ ${formatPlayerMoney(Number(raw)).text}` : "Any";
-      control = <label className="toolbar-field-label" htmlFor="asking-price-maximum">
-        Maximum price in save units
-        <Input id="asking-price-maximum" type="number" min={0} max={Number.MAX_SAFE_INTEGER} step={1} placeholder="Any"
-          value={raw} onChange={event => {
-            const text = event.target.value, number = Number(text);
-            if (!text || (Number.isSafeInteger(number) && number >= 0)) updateFilter(id, text);
-          }} />
-      </label>;
+      const wage = id === "weeklyWageMax";
+      control = <>
+        <label className="toolbar-field-label">
+          {wage ? "Maximum weekly wage in save units" : "Maximum price in save units"}
+          <Input id={wage ? "weekly-wage-maximum" : "asking-price-maximum"} type="number" min={0} max={Number.MAX_SAFE_INTEGER} step={1} placeholder="Any"
+            value={raw} onChange={event => {
+              const text = event.target.value, number = Number(text);
+              if (!text || (Number.isSafeInteger(number) && number >= 0)) updateFilter(id, text);
+            }} />
+        </label>
+        {wage && <p className="muted">Players with unknown wages are excluded when a maximum is set.</p>}
+      </>;
     }
     return <FilterControl label={label} value={value} disabled={filtersDisabled}>{control}
       {field.keys.some(key => key !== "positionMatch" && filters[key]) && <Button variant="ghost" size="sm"
@@ -836,17 +878,17 @@ export default function Home() {
           <span className="workspace-mark" aria-hidden="true" />
           <span>SaveLens 27</span>
         </div>
-        <div className="workspace-save">
-          <FolderOpen size={17} aria-hidden="true" />
-          <Picker label="Save game" options={saveOptions} value={selected} onChange={setSelected}
-            placeholder={initializing ? "Finding saves…" : "Choose a save"} disabled={running || starting || clearingCache} allowClear={false} />
-        </div>
-        {chosen && (chosen.snapshotId !== snapshotId || snapshot?.stale) && (
-          <Button size="sm" disabled={running || starting || clearingCache} onClick={() => void importSave()}>
-            {starting ? <LoaderCircle className="spin" size={15} /> : <Database size={15} />}
-            {chosen.cached ? "Open save" : "Read save"}
+        <div className="workspace-save-controls">
+          <div className="workspace-save">
+            <FolderOpen size={17} aria-hidden="true" />
+            <Picker label="Save game" options={saveOptions} value={selected} onChange={setSelected}
+              placeholder={initializing ? "Finding saves…" : "Choose a save"} disabled={running || starting || clearingCache} allowClear={false} />
+          </div>
+          <Button type="button" size="sm" variant="outline" className="workspace-read-save"
+            disabled={!chosen || initializing || running || starting || clearingCache} onClick={() => void importSave()}>
+            <Database size={15} aria-hidden="true" /> Read save
           </Button>
-        )}
+        </div>
         <nav className="workspace-tabs" aria-label="Workspace">
           <Button size="sm" type="button" variant={view === "players" ? "default" : "secondary"}
             aria-current={view === "players" ? "page" : undefined} onClick={() => switchView("players")}>Players</Button>
@@ -862,6 +904,11 @@ export default function Home() {
             <RefreshCw size={16} />
           </Button>
           <AppActions updates={updates} />
+          <Button type="button" variant="ghost" size="sm" className="theme-toggle" aria-label="Dark mode"
+            aria-pressed={theme === "dark"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            disabled={theme === null} onClick={toggleTheme}>
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />} <span>Dark mode</span>
+          </Button>
           <Button variant="outline" size="sm" onClick={() => {
             setFolderDraft(folder); setFolderError(""); setSettingsOpen(true);
           }} aria-label="Settings" title="Settings"><Settings2 size={16} /> <span>Settings</span></Button>
@@ -925,9 +972,6 @@ export default function Home() {
               {selectedRole && <span className="table-hint">{roleLabel(selectedRole)} / 100</span>}
             </div>
             <div className="results-tools">
-              <output className="search-status" aria-live="polite">
-                {showSearchSpinner && <><LoaderCircle className="spin" size={14} /> {searchMessage}</>}
-              </output>
               <PlayerColumnChooser columns={availableColumns} selected={columnIds} onChange={changeColumns} disabled={!roleCatalog} />
             </div>
           </div>
@@ -936,43 +980,39 @@ export default function Home() {
               {searchError}
             </div>
           ) : (
-            <>
-              <div className="player-table" aria-busy={searching}>
+            <div className="player-list-viewport">
+              <div className="player-table" aria-busy={initializing || starting || running || searching}>
                 <PlayerListTable players={result?.players ?? []} columns={displayedColumns}
                   roles={roleCatalog?.roles ?? []}
                   sort={visibleSort(sort, filters.role)} direction={direction} onSort={changeSort} onOpen={openPlayer}
                   selected={highlightedId} onSelect={setHighlightedId} shortlisted={shortlisted}
                   onShortlist={uid => void toggleShortlist(uid)} shortlistDisabled={shortlistBusy || !shortlistUids || clearingCache} />
               </div>
-              {(!snapshot || (result && !result.players.length) || showSearchSpinner) && (
-                <div className="empty-state">
-                  {initializing || searching ? (
-                    <LoaderCircle className="spin" size={30} />
-                  ) : (
-                    <Search size={32} />
-                  )}
+              {listLoadingMessage ? (
+                <output className="player-list-state">
+                  <span className="player-list-loading">
+                    <LoaderCircle className="spin" size={30} aria-hidden="true" />
+                    {listLoadingMessage}
+                  </span>
+                </output>
+              ) : (!snapshot || (result && !result.players.length)) && (
+                <div className="empty-state player-list-state">
+                  <Search size={32} aria-hidden="true" />
                   <h3>
-                    {initializing
-                      ? "Opening your workspace…"
-                      : !snapshot
-                        ? "No save is open"
-                        : searching
-                          ? searchMessage
-                          : view === "shortlist" && shortlistUids?.length === 0 ? "Your shortlist is empty" : "No players match these filters"}
+                    {!snapshot ? "No save is open"
+                      : view === "shortlist" && shortlistUids?.length === 0 ? "Your shortlist is empty" : "No players match these filters"}
                   </h3>
                   <p>
                     {!snapshot
-                      ? "Keep Football Manager closed, choose a save, then select Read save."
-                      : !searching
-                        ? view === "shortlist" && shortlistUids?.length === 0 ? "Star a player or add them from their details to save them to this shortlist." : "Try widening or clearing a filter."
-                        : ""}
+                      ? "Choose a save and click Read save to load its players."
+                      : view === "shortlist" && shortlistUids?.length === 0 ? "Star a player or add them from their details to save them to this shortlist." : "Try widening or clearing a filter."}
                   </p>
-                  {snapshot && !searching && (view === "shortlist" && shortlistUids?.length === 0
+                  {snapshot && (view === "shortlist" && shortlistUids?.length === 0
                     ? <Button variant="outline" onClick={() => switchView("players")}>Browse players</Button>
                     : <Button variant="outline" onClick={clearFilters}>Reset filters</Button>)}
                 </div>
               )}
-            </>
+            </div>
           )}
           {snapshot && result && result.total > 0 && (
             <div className="results-footer">
@@ -1098,6 +1138,7 @@ export default function Home() {
                 <span>Nation <b>{detail.nationalities.join(", ") || "—"}</b></span>
                 <span>Height <b>{detail.scoutingDetails?.height == null ? "—" : `${detail.scoutingDetails.height} cm`}</b></span>
                 <span>Ask <b>{formatPlayerMoney(detail.askingPrice).text}</b></span>
+                <span title={formatWeeklyWage(detail.weeklyWage).title}>Wage <b>{formatWeeklyWage(detail.weeklyWage).text}{detail.weeklyWage != null && " / wk"}</b></span>
               </div>
               <div className="detail-position">
                 <span>Positions</span>

@@ -1,4 +1,5 @@
 pub mod archive;
+mod contracts;
 mod details;
 mod records;
 use crate::{Error, Result};
@@ -14,7 +15,7 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-pub const PARSER_VERSION: &str = "fm27-rust-1";
+pub const PARSER_VERSION: &str = "fm27-rust-2";
 pub const FORMAT_VERSION: &str = "27.0.0+0";
 #[derive(Deserialize, Serialize)]
 pub struct Attribute {
@@ -60,6 +61,9 @@ pub struct Player {
     pub asking_price: Option<i64>,
     #[serde(default)]
     pub market_value: Option<i64>,
+    /// Base contract wage per week in the save's units, including parent contracts on loan.
+    #[serde(default)]
+    pub weekly_wage: Option<u32>,
     pub positions: Vec<String>,
     pub position_ratings: Vec<u8>,
     pub attributes: BTreeMap<String, u8>,
@@ -116,14 +120,18 @@ pub fn parse_save(
             "The player database header is incomplete.",
         ));
     }
-    let (day, year) = (records::u16(&b, 30) & 511, records::u16(&b, 32));
-    if !(1..=366).contains(&day) || !(2020..=2300).contains(&year) {
-        return Err(Error::new(
-            "UNSUPPORTED_DATE",
-            "Could not read the in-game date.",
-        ));
-    }
+    // FM27's current clock agrees with the save summary. The earlier date can
+    // be months ahead of it, so using that date would select future contracts.
+    let (day, year) = [50, 30]
+        .into_iter()
+        .find_map(|at| {
+            b.get(at..at + 4)?;
+            let (day, year) = (records::u16(&b, at) & 511, records::u16(&b, at + 2));
+            ((1..=366).contains(&day) && (2020..=2300).contains(&year)).then_some((day, year))
+        })
+        .ok_or_else(|| Error::new("UNSUPPORTED_DATE", "Could not read the in-game date."))?;
     let game_date = date_of(year, day)?;
+    let contract_clock = u32::from(year) * 512 + u32::from(day);
     progress(23, "Resolving player names");
     let names = records::names(&b, cancel)?;
     progress(35, "Reading player records");
@@ -219,6 +227,9 @@ pub fn parse_save(
             world_reputation: ability.world_reputation,
             asking_price: market_value,
             market_value,
+            weekly_wage: contracts::weekly_wage(
+                &b, ability.offset, p.offset, p.id as u32, contract_clock,
+            ),
             positions: CATALOG
                 .positions
                 .iter()

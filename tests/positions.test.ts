@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import fixture from './fixtures/position-filters.json' with { type: 'json' };
-import { ATTRIBUTES, POSITIONS } from '../server/parser/attributes.ts';
-import { createSnapshot, searchPlayers, QueryError } from '../server/storage.ts';
-import type { ParsedSave } from '../server/parser/index.ts';
+import { ATTRIBUTES, POSITIONS } from './reference/parser/attributes.ts';
+import { createSnapshot, searchPlayers, QueryError } from './reference/storage.ts';
+import type { ParsedSave } from './reference/parser/index.ts';
 
 test('reference position queries match the shared boundary, validation and pagination fixtures', t => {
   const root = mkdtempSync(join(tmpdir(), 'fm27-positions-'));

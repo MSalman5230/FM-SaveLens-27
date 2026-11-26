@@ -130,7 +130,7 @@ mod tests {
             .map(|a| format!("attr_{} INTEGER", a.key))
             .collect::<Vec<_>>()
             .join(",");
-        source.execute_batch(&format!("CREATE TABLE players (id INTEGER PRIMARY KEY,current_reputation INTEGER,home_reputation INTEGER,world_reputation INTEGER,asking_price INTEGER,market_value INTEGER,{columns}); INSERT INTO players(id) VALUES (1)")).unwrap();
+        source.execute_batch(&format!("CREATE TABLE players (id INTEGER PRIMARY KEY,current_reputation INTEGER,home_reputation INTEGER,world_reputation INTEGER,asking_price INTEGER,market_value INTEGER,weekly_wage INTEGER,{columns}); INSERT INTO players(id) VALUES (1)")).unwrap();
         drop(source);
         let session = SearchSession::open(&path, &crate::rating_systems::BUILTIN).unwrap();
         assert!(session

@@ -1,7 +1,7 @@
 import {cpSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const stage='packaging/stage/flatpak-source';mkdirSync(stage,{recursive:true});
-for(const file of ['Cargo.toml','Cargo.lock','native','server/parser/nations.json','src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/src','src-tauri/icons','src-tauri/tauri.conf.json','src-tauri/tauri.linux.conf.json','web/dist/client']) {
+for(const file of ['Cargo.toml','Cargo.lock','native','src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/src','src-tauri/icons','src-tauri/tauri.conf.json','src-tauri/tauri.linux.conf.json','web/dist/client']) {
   cpSync(file,`${stage}/${file}`,{recursive:true});
 }
 mkdirSync(`${stage}/.cargo`,{recursive:true});

@@ -12,8 +12,10 @@ fn text(b: &mut Vec<u8>, s: &str) {
 }
 pub fn database(count: usize) -> Vec<u8> {
     let mut b = vec![0; 512];
-    put16(&mut b, 30, 100);
+    put16(&mut b, 30, 280);
     put16(&mut b, 32, 2026);
+    put16(&mut b, 50, 100);
+    put16(&mut b, 52, 2026);
     // A small valid club table before the names; players intentionally have no verified team.
     put32(&mut b, 128, 300);
     put32(&mut b, 132, 1_000_000);

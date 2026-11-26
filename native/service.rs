@@ -389,16 +389,19 @@ impl AppState {
                 mtime: modified,
                 modified: DateTime::<Utc>::from(stat.modified()?)
                     .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                cached: self
-                    .data
-                    .join("snapshots")
-                    .join(format!("{snapshot_id}.sqlite"))
-                    .is_file(),
+                cached: self.is_cached(&snapshot_id, false),
                 snapshot_id,
             });
         }
         saves.sort_by(|a, b| b.modified.cmp(&a.modified));
         Ok(saves)
+    }
+    fn snapshot_path(&self, id: &str) -> PathBuf {
+        self.data.join("snapshots").join(format!("{id}.sqlite"))
+    }
+    fn is_cached(&self, id: &str, check_integrity: bool) -> bool {
+        let path = self.snapshot_path(id);
+        path.is_file() && storage::validated_cache(&path, id, check_integrity).unwrap_or(false)
     }
     fn db_path(&self, id: &str) -> Result<PathBuf> {
         if id.len() != 64
@@ -408,7 +411,7 @@ impl AppState {
         {
             return Err(Error::query("Invalid snapshot."));
         }
-        let path = self.data.join("snapshots").join(format!("{id}.sqlite"));
+        let path = self.snapshot_path(id);
         if !path.is_file() {
             return Err(Error::query("This save has not been imported."));
         }
@@ -424,7 +427,7 @@ impl AppState {
                 "Another save is already being read. Cancel it or wait for it to finish.",
             ));
         }
-        let save = self
+        let mut save = self
             .list(&inner.settings.folder)?
             .into_iter()
             .find(|s| s.id == save_id)
@@ -433,6 +436,7 @@ impl AppState {
                     "The selected save is no longer in this folder. Refresh the save list.",
                 )
             })?;
+        save.cached = save.cached && self.is_cached(&save.snapshot_id, true);
         let id = uuid::Uuid::new_v4().to_string();
         let job = Job {
             id: id.clone(),
@@ -466,6 +470,16 @@ impl AppState {
             self.persist(&settings)?;
             inner.settings = settings;
         } else {
+            // Release the cached connection before replacing a bad snapshot.
+            // Leave the on-disk entry alone until the new import succeeds.
+            let mut context = self.searches.lock().unwrap();
+            if context
+                .as_ref()
+                .is_some_and(|context| context.snapshot == save.snapshot_id)
+            {
+                context.take();
+            }
+            drop(context);
             let active = Active {
                 id: id.clone(),
                 cancel: CancellationToken::new(),
@@ -501,7 +515,7 @@ impl AppState {
             if after.len()!=before.len() || after.modified()?!=before.modified()? {return Err(Error::new("SAVE_CHANGED","The save changed during import. Wait for saving to finish and retry."))}
             // Serialize final publication with cancellation and settings changes.
             let mut inner=self.inner.lock().unwrap();check(&active.cancel)?;
-            let destination=self.data.join("snapshots").join(format!("{}.sqlite",save.snapshot_id));
+            let destination=self.snapshot_path(&save.snapshot_id);
             fs::rename(&temporary,&destination)?;
             let mut settings=inner.settings.clone();settings.last_snapshot=Some(save.snapshot_id.clone());if let Err(error)=self.persist(&settings){fs::remove_file(&destination)?;return Err(error)}inner.settings=settings;
             let job=inner.jobs.get_mut(&active.id).unwrap();job.status="complete".into();job.progress=100;job.message="Ready".into();job.player_count=Some(parsed.players.len());job.elapsed_ms=Some(start.elapsed().as_millis());
@@ -597,6 +611,10 @@ impl AppState {
             }
             ("PUT", "/api/layout/player-window") => {
                 self.save_player_window(body)?;
+                Ok((200, json!({"saved":true})))
+            }
+            ("PUT", "/api/layout/theme") => {
+                self.save_theme(&body)?;
                 Ok((200, json!({"saved":true})))
             }
             ("GET", "/api/updates") => Ok((200, self.updates.status())),
@@ -840,7 +858,7 @@ async fn handle(State(state): State<HttpState>, req: Request<Body>) -> Response 
     let method = req.method().to_string();
     if path.starts_with("/api/") {
         let needs_body = (method == "PUT" && path == "/api/settings")
-            || (method == "PUT" && matches!(path.as_str(), "/api/layout/filters" | "/api/layout/columns" | "/api/layout/player-window"))
+            || (method == "PUT" && matches!(path.as_str(), "/api/layout/filters" | "/api/layout/columns" | "/api/layout/player-window" | "/api/layout/theme"))
             || (matches!(method.as_str(), "POST" | "PUT")
                 && (path == "/api/updates" || path.starts_with("/api/updates/")))
             || (matches!(method.as_str(), "POST" | "PUT")

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readAbilities } from '../server/parser/people.ts';
+import { readAbilities } from './reference/parser/people.ts';
 
 test('the TypeScript reference preserves zero reputation and isolates invalid optional fields', () => {
   const b = Buffer.alloc(256);

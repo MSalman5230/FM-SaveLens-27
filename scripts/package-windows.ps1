@@ -24,7 +24,7 @@ Copy-Item -LiteralPath $runtimeExe.Directory.FullName -Destination (Join-Path $s
 foreach ($file in @('fm-savelens-27.exe','fm-savelens-27-server.exe')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "target/release/$file") -Destination $stage
 }
-foreach ($file in @('README.md','Start-FM-SaveLens-27.ps1','Start-Browser.cmd','Stop-Browser.cmd')) {
+foreach ($file in @('README.md','Start-FM-SaveLens-27.ps1','Start-FM-SaveLens-27.cmd','Stop-FM-SaveLens-27.cmd','Start-Browser.cmd','Stop-Browser.cmd')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $stage
 }
 $zip = Join-Path $projectRoot "dist/FM-SaveLens-27-v$version-windows-x64-portable.zip"

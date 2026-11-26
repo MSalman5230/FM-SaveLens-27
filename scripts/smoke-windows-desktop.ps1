@@ -1,7 +1,13 @@
 param([string]$Executable = 'packaging/stage/extracted/FM SaveLens 27/fm-savelens-27.exe')
 $ErrorActionPreference = 'Stop'
 $executablePath = [IO.Path]::GetFullPath($Executable)
-$runtimePath = Join-Path (Split-Path -Parent $executablePath) 'WebView2Runtime'
+$portablePath = Split-Path -Parent $executablePath
+foreach ($launcher in @('Start-FM-SaveLens-27.cmd','Stop-FM-SaveLens-27.cmd','Start-FM-SaveLens-27.ps1')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $portablePath $launcher) -PathType Leaf)) {
+        throw "Portable ZIP is missing $launcher"
+    }
+}
+$runtimePath = Join-Path $portablePath 'WebView2Runtime'
 $testData = Join-Path ([IO.Path]::GetTempPath()) ('fm-savelens-desktop-' + [guid]::NewGuid())
 $previousData = $env:FM_SAVELENS_27_DATA_DIR
 $desktopProcess = $null

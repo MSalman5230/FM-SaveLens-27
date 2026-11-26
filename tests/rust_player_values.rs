@@ -112,6 +112,7 @@ fn values_round_trip_and_sort_numerically_with_nulls_last_in_both_directions() {
         p.world_reputation = value;
         p.asking_price = value.map(|v| i64::from(v) * 300_000);
         p.market_value = p.asking_price;
+        p.weekly_wage = value.map(|v| u32::from(v) * 100);
         p.ca = if p.id == 4 { 100 } else { 150 };
     }
     let dbpath = dir.path().join("snapshot.sqlite");
@@ -125,6 +126,7 @@ fn values_round_trip_and_sort_numerically_with_nulls_last_in_both_directions() {
         "worldReputation",
         "askingPrice",
         "marketValue",
+        "weeklyWage",
     ] {
         for (direction, expected) in [
             ("asc", vec![2, 3, 4, 5, 1, 6]),
@@ -163,7 +165,19 @@ fn values_round_trip_and_sort_numerically_with_nulls_last_in_both_directions() {
             }
         }
     }
-    assert_eq!(session.sort_builds(), 5);
+    assert_eq!(session.sort_builds(), 6);
+    for (query, expected) in [
+        ("weeklyWageMax=0", vec![2]),
+        ("weeklyWageMax=9900&sort=weeklyWage&direction=asc", vec![2, 3, 4]),
+        ("weeklyWageMax=9900&caMin=101&limit=1&page=2", vec![3]),
+    ] {
+        let result = storage::search(&db, query).unwrap();
+        assert_eq!(ids(&result), expected);
+        assert_eq!(session.search(query).unwrap(), result);
+    }
+    for invalid in ["weeklyWageMax=-1", "weeklyWageMax=10.5", "weeklyWageMax=9007199254740992"] {
+        assert_eq!(storage::search(&db, invalid).unwrap_err().code, "INVALID_QUERY");
+    }
     assert_eq!(
         storage::player(&db, 5).unwrap()["marketValue"],
         3_000_000_000i64
@@ -176,7 +190,8 @@ fn old_snapshots_request_reimport_instead_of_failing_with_sql_errors() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("old.sqlite");
     let db = rusqlite::Connection::open(&path).unwrap();
-    db.execute_batch("CREATE TABLE players(id INTEGER PRIMARY KEY, ca INTEGER, pa INTEGER)")
+    db.execute_batch("CREATE TABLE players(id INTEGER PRIMARY KEY, ca INTEGER, pa INTEGER,
+        current_reputation INTEGER, home_reputation INTEGER, world_reputation INTEGER, asking_price INTEGER, market_value INTEGER)")
         .unwrap();
     assert_eq!(storage::search(&db, "").unwrap_err().code, "STALE_SNAPSHOT");
     assert_eq!(

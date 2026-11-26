@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatBestRole, formatRoleScore, roleLabel } from '@/lib/role-ratings';
 import type { PlayerColumn } from '@/lib/player-columns';
 import type { Player, RoleDefinition } from '@/lib/scout-api';
-import { formatPlayerMoney, formatReputation } from '@/lib/player-values';
+import { formatPlayerMoney, formatReputation, formatWeeklyWage } from '@/lib/player-values';
 
 export function PlayerListTable({ players, columns, roles, sort, direction, onSort, onOpen, selected, onSelect, shortlisted, onShortlist, shortlistDisabled }: {
   players: Player[]; columns: PlayerColumn[]; roles: RoleDefinition[]; sort: string; direction: string;
@@ -46,6 +46,10 @@ export function PlayerListTable({ players, columns, roles, sort, direction, onSo
       case 'askingPrice':
       case 'marketValue': {
         const value = formatPlayerMoney(player[column.id]);
+        return <span className={value.text === '—' ? 'muted' : 'number'} title={value.title}>{value.text}</span>;
+      }
+      case 'weeklyWage': {
+        const value = formatWeeklyWage(player.weeklyWage);
         return <span className={value.text === '—' ? 'muted' : 'number'} title={value.title}>{value.text}</span>;
       }
       case 'pa': return player.pa;

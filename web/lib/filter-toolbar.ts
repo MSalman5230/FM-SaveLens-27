@@ -1,8 +1,14 @@
-export const defaultToolbar = ['position', 'age', 'askingPriceMax'];
+export const defaultToolbar = ['position', 'age', 'askingPriceMax', 'weeklyWageMax'];
+
+export function clearClubOnSnapshotChange(filters: Record<string, string>, currentId: string | undefined, nextId: string) {
+  // Club IDs are local to the imported database, not stable club UIDs.
+  return currentId !== nextId && filters.club ? { ...filters, club: '' } : filters;
+}
 export const toolbarFields = [
   { id: 'position', label: 'Position', keys: ['position', 'positionMatch'] },
   { id: 'age', label: 'Age', keys: ['ageMin', 'ageMax'] },
   { id: 'askingPriceMax', label: 'Asking price', keys: ['askingPriceMax'] },
+  { id: 'weeklyWageMax', label: 'Weekly wage', keywords: 'contract salary pay budget', keys: ['weeklyWageMax'] },
   { id: 'q', label: 'Name or player ID', keys: ['q'] },
   { id: 'club', label: 'Club', keys: ['club'] },
   { id: 'nation', label: 'Nationality', keywords: 'country nation', keys: ['nation'] },

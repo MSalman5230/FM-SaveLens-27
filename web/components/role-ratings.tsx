@@ -58,7 +58,7 @@ type Props = {
 function PhaseRoleRatings({ player, roles, initialRoleId, systemName, attributes }: Props) {
   const [search, setSearch] = useState('');
   const [slot, setSlot] = useState('');
-  const eligible = useMemo(() => eligiblePlayerRoles(roles, player.positionRatings), [roles, player.positionRatings]);
+  const eligible = useMemo(() => eligiblePlayerRoles(roles, player.positionRatings, initialRoleId), [roles, player.positionRatings, initialRoleId]);
   const slots = [...new Set(eligible.flatMap(role => role.phase ? role.positions ?? [] : []))].sort();
   const columns = phaseRatingColumns(eligible, player.roleRatings, search, slot);
   const initialPhase = eligible.find(role => role.id === initialRoleId)?.phase;
@@ -129,7 +129,7 @@ export function RoleRatings(props: Props) {
 
 function LegacyRoleRatings({ player, roles, initialRoleId, systemName }: Props) {
   const [search, setSearch] = useState('');
-  const eligible = useMemo(() => eligiblePlayerRoles(roles, player.positionRatings), [roles, player.positionRatings]);
+  const eligible = useMemo(() => eligiblePlayerRoles(roles, player.positionRatings, initialRoleId), [roles, player.positionRatings, initialRoleId]);
   const groups = useMemo(() => groupedRoles(eligible, player.roleRatings, search), [eligible, player.roleRatings, search]);
   const count = groups.reduce((total, group) => total + group.families.reduce((sum, family) => sum + family.rows.length, 0), 0);
   return (
