@@ -1,6 +1,22 @@
 use super::*;
 use rusqlite::{params, Connection};
 
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PlayerWindowLayout {
+    width: u16,
+    height: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    position: Option<PlayerWindowPosition>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PlayerWindowPosition {
+    left: u16,
+    top: u16,
+}
+
 impl AppState {
     fn workspace_db(&self) -> Result<Connection> {
         let db = Connection::open(self.data.join("workspace.sqlite"))?;
@@ -39,9 +55,22 @@ impl AppState {
         {
             return Err(Error::query("Invalid layout fields."));
         }
+        self.store_layout(name, &serde_json::to_string(ids)?)
+    }
+
+    pub(super) fn save_player_window(&self, body: Value) -> Result<()> {
+        let layout: PlayerWindowLayout = serde_json::from_value(body)
+            .map_err(|_| Error::query("Invalid player window layout."))?;
+        if layout.width == 0 || layout.height == 0 {
+            return Err(Error::query("Invalid player window size."));
+        }
+        self.store_layout("playerWindow", &serde_json::to_string(&layout)?)
+    }
+
+    fn store_layout(&self, name: &str, value: &str) -> Result<()> {
         self.workspace_db()?.execute(
             "INSERT INTO layouts (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value",
-            params![name, serde_json::to_string(ids)?],
+            params![name, value],
         )?;
         Ok(())
     }
@@ -195,5 +224,27 @@ mod tests {
             reopened.layout().unwrap(),
             json!({"columns":["name","attr_passing"],"filters":["attr_passing","age"]})
         );
+    }
+
+    #[test]
+    fn player_window_layout_retains_size_and_optional_position_across_restarts() {
+        let dir = tempfile::tempdir().unwrap();
+        let app = AppState::open(dir.path()).unwrap();
+        let size_only = json!({"width":580,"height":650});
+        let moved = json!({"width":580,"height":650,"position":{"left":44,"top":90}});
+        let save = |body| app.api("PUT", "/api/layout/player-window", "", body);
+        assert_eq!(save(size_only.clone()).unwrap().0, 200);
+        assert_eq!(app.layout().unwrap()["playerWindow"], size_only);
+        assert_eq!(save(moved.clone()).unwrap().0, 200);
+        for invalid in [
+            json!({"width":0,"height":650}),
+            json!({"width":580,"height":650,"position":{"top":24}}),
+            json!({"width":580,"height":650,"position":{"left":-3,"top":24}}),
+            json!({"width":580,"height":"650"}),
+        ] {
+            assert!(save(invalid).is_err());
+        }
+        drop(app);
+        assert_eq!(AppState::open(dir.path()).unwrap().layout().unwrap()["playerWindow"], moved);
     }
 }

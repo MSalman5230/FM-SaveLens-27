@@ -49,6 +49,7 @@ import { PlayerListTable } from "@/components/player-list-table";
 import { FilterControl, FilterToolbar } from "@/components/filter-toolbar";
 import { RoleFilterDialog } from "@/components/role-filter-dialog";
 import { PlayerWindow } from "@/components/player-window";
+import { defaultPlayerWindowLayout, type PlayerWindowLayout } from "@/lib/player-window";
 import { useDesktopTitleBar, WindowControls } from "@/components/window-controls";
 import { defaultToolbar, normalizeToolbar, toolbarFields } from "@/lib/filter-toolbar";
 import { readAttributeRanges, replaceAttributeRanges } from "@/lib/attribute-filters";
@@ -210,6 +211,7 @@ export default function Home() {
   }, [applyRoleCatalog]);
   const [columnIds, setColumnIds] = useState<string[]>(workspaceColumns);
   const [toolbarIds, setToolbarIds] = useState<string[]>(defaultToolbar);
+  const [playerWindowLayout, setPlayerWindowLayout] = useState(defaultPlayerWindowLayout);
   const layoutWrite = useRef(Promise.resolve());
   const availableColumns = useMemo(() => playerColumns(roleCatalog?.roles ?? [], attributes), [roleCatalog, attributes]);
   const displayedColumns = useMemo(() => columnIds.flatMap(id => availableColumns.filter(column => column.id === id)), [columnIds, availableColumns]);
@@ -300,7 +302,7 @@ export default function Home() {
           cacheApi<{ folder: string; lastSnapshot?: string; activeJob: Job | null; cacheRevision: string }>("/settings"),
           api<{ attributes: Attribute[]; positions: string[] }>("/attributes"),
           api<RoleCatalog>("/roles"),
-          api<{ filters?: string[]; columns?: string[] }>("/layout").catch(() => null),
+          api<{ filters?: string[]; columns?: string[]; playerWindow?: PlayerWindowLayout }>("/layout").catch(() => null),
         ]);
         if (!live) return;
         cacheLifecycle.observe(settings.cacheRevision);
@@ -326,6 +328,7 @@ export default function Home() {
         setSort(nextSort.sort);
         setDirection(nextSort.direction);
         setToolbarIds(normalizeToolbar(layout?.filters));
+        if (layout?.playerWindow) setPlayerWindowLayout(layout.playerWindow);
         setJob(settings.activeJob);
         await refresh(settings.lastSnapshot);
         if (settings.lastSnapshot) await loadSnapshot(settings.lastSnapshot);
@@ -501,14 +504,18 @@ export default function Home() {
   function saveColumns(ids: string[]) {
     const next = normalizeColumns(ids, availableColumns);
     setColumnIds(next);
-    saveLayout("columns", next);
+    saveLayout("columns", { ids: next });
     return next;
   }
-  function saveLayout(kind: "filters" | "columns", ids: string[]) {
+  function saveLayout(kind: "filters" | "columns" | "player-window", value: { ids: string[] } | PlayerWindowLayout) {
     layoutWrite.current = layoutWrite.current.then(async () => {
-      try { await api(`/layout/${kind}`, { method: "PUT", body: JSON.stringify({ ids }) }); }
-      catch (e) { setError(`Could not save your ${kind} layout. ${errorText(e)}`); }
+      try { await api(`/layout/${kind}`, { method: "PUT", body: JSON.stringify(value) }); }
+      catch (e) { setError(`Could not save your ${kind === "player-window" ? "player window" : kind} layout. ${errorText(e)}`); }
     });
+  }
+  function changePlayerWindow(layout: PlayerWindowLayout) {
+    setPlayerWindowLayout(layout);
+    saveLayout("player-window", layout);
   }
   function changeToolbar(ids: string[]) {
     const next = normalizeToolbar(ids);
@@ -529,7 +536,7 @@ export default function Home() {
       }
     }
     setToolbarIds(next);
-    saveLayout("filters", next);
+    saveLayout("filters", { ids: next });
   }
   async function toggleShortlist(uid: number) {
     if (!snapshotId || !shortlistUids || shortlistWrite.current) return;
@@ -1060,6 +1067,7 @@ export default function Home() {
       {detailId !== null && (
         <PlayerWindow title={detail ? `${detail.name} — Player details` : "Player details"}
           onClose={() => setDetailId(null)}
+          layout={playerWindowLayout} onLayoutChange={changePlayerWindow}
           footer={detail && <>
             <Button size="sm" aria-pressed={shortlisted.has(detail.uid)}
               title={shortlisted.has(detail.uid) ? "Remove from shortlist" : "Add to shortlist"}

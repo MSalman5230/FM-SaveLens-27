@@ -972,29 +972,35 @@ h2 {
 }
 .role-model-note {
   color: var(--muted-foreground);
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 0 0 18px;
+  font-size: 11px;
+  line-height: 1.35;
+  margin: 0 0 5px;
 }
 .role-search {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   align-items: center;
   flex-wrap: wrap;
 }
 .role-search input {
-  min-width: 180px;
-  flex: 1;
-  font-size: 14px;
+  min-width: min(110px, 100%);
+  flex: 1 1 110px;
+  padding: 2px 6px;
 }
 .role-phase-switch {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 3px;
+}
+.role-search :is(input, select, button) {
+  height: 26px;
+  font-size: 12px;
+}
+.role-search button {
+  padding-inline: 6px;
 }
 .role-slot-select {
-  min-height: 32px;
-  padding: 0 8px;
+  padding: 0 5px;
   border: 1px solid var(--input);
   border-radius: 6px;
   color: var(--foreground);
@@ -1002,27 +1008,37 @@ h2 {
 }
 .phase-role-tiers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-  gap: 14px;
-  padding: 6px 12px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 5px 8px;
+  padding: 4px 6px;
 }
 .phase-role-breakdown {
-  margin: 4px 12px 8px;
+  margin: 3px 6px 0;
+}
+.role-ratings [data-slot="accordion-content"] > div {
+  padding-bottom: 2px;
+}
+.role-ratings .phase-role-breakdown:not(:last-child) {
+  margin-bottom: 1px;
 }
 .phase-role-tier h4 {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 700;
+  margin: 0 0 3px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
 }
 .phase-role-tier ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 2px;
 }
-.phase-role-tier li {
-  padding: 3px 6px;
+.phase-role-tier :is(li, p) {
+  padding: 1px 4px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.35;
   background: var(--muted);
 }
 .phase-role-tier li b {
@@ -1030,30 +1046,53 @@ h2 {
 }
 .role-count {
   color: var(--muted-foreground);
-  margin: 12px 0;
-  font-size: 14px;
+  margin: 3px 0 2px;
+  font-size: 11px;
 }
 .role-item {
   border-color: var(--border);
 }
 .role-trigger {
-  padding: 13px 4px;
+  min-height: 25px;
+  padding: 2px 5px;
+  border-radius: 3px;
   align-items: center;
-  gap: 12px;
+  gap: 6px;
+  line-height: 1.2;
+}
+.role-trigger:hover {
+  background: var(--muted);
+  text-decoration: none;
+}
+.role-trigger[aria-expanded="true"] {
+  background: var(--accent);
+}
+.role-trigger [data-slot="accordion-trigger-icon"] {
+  width: 12px;
+  height: 12px;
+  margin-left: 0;
 }
 .role-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 6px;
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .role-name small {
-  display: block;
-  font-size: 12px;
+  font-size: 10px;
   color: var(--muted-foreground);
-  margin-top: 3px;
 }
-.role-score,
+.role-score {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
 .role-table-score {
   color: var(--primary);
   font-size: 16px;
@@ -1066,48 +1105,46 @@ h2 {
   margin-top: 8px;
 }
 .role-position-group {
-  margin-top: 24px;
+  margin-top: 5px;
 }
 .role-position-group > h3 {
   color: var(--muted-foreground);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding-bottom: 10px;
+  background: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 5px;
   border-bottom: 1px solid var(--border);
 }
 .role-duties {
   list-style: none;
   margin: 0;
-  padding: 0 4px 4px;
+  padding: 0 3px 1px 10px;
 }
 .role-duty {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: 5px;
+  padding: 2px 5px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.2;
 }
 .role-duty[data-selected] {
   background: var(--accent);
-  border-color: var(--primary);
 }
 .role-duty-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .role-duty-name small {
-  display: block;
+  margin-left: 4px;
   color: var(--muted-foreground);
-  font-size: 12px;
-}
-.role-duty .role-score {
-  flex-shrink: 0;
+  font-size: 10px;
 }
 .role-ratings > .role-model-note:last-child {
-  margin-top: 22px;
+  margin: 5px 0 0;
 }
 .player-profile [data-slot="dialog-header"] {
   flex-shrink: 0;

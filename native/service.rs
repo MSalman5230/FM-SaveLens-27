@@ -595,6 +595,10 @@ impl AppState {
                 self.save_layout(path.rsplit('/').next().unwrap(), &body)?;
                 Ok((200, json!({"saved":true})))
             }
+            ("PUT", "/api/layout/player-window") => {
+                self.save_player_window(body)?;
+                Ok((200, json!({"saved":true})))
+            }
             ("GET", "/api/updates") => Ok((200, self.updates.status())),
             ("POST", "/api/updates/check") => {
                 let manual = body["manual"]
@@ -836,7 +840,7 @@ async fn handle(State(state): State<HttpState>, req: Request<Body>) -> Response 
     let method = req.method().to_string();
     if path.starts_with("/api/") {
         let needs_body = (method == "PUT" && path == "/api/settings")
-            || (method == "PUT" && matches!(path.as_str(), "/api/layout/filters" | "/api/layout/columns"))
+            || (method == "PUT" && matches!(path.as_str(), "/api/layout/filters" | "/api/layout/columns" | "/api/layout/player-window"))
             || (matches!(method.as_str(), "POST" | "PUT")
                 && (path == "/api/updates" || path.starts_with("/api/updates/")))
             || (matches!(method.as_str(), "POST" | "PUT")
