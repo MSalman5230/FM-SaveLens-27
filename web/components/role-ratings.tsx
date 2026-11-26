@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import type { Attribute, Detail, RoleDefinition, RolePhase, RoleRating } from '@/lib/scout-api';
+import type { Attribute, Detail, RoleDefinition, RoleRating } from '@/lib/scout-api';
 import { fm27HybridSystemId } from '@/lib/rating-systems';
-import { dutyLabel, eligiblePlayerRoles, formatRoleScore, groupedRoles, phaseLabel, rankedRoles, roleLabel, rolesForPhase, type RoleFamily } from '@/lib/role-ratings';
+import { dutyLabel, eligiblePlayerRoles, formatRoleScore, groupedRoles, phaseRatingColumns, roleLabel, type RoleFamily } from '@/lib/role-ratings';
 
 function PositionRoles({ name, families, initialRoleId }: {
   name: string;
@@ -57,14 +57,11 @@ type Props = {
 
 function PhaseRoleRatings({ player, roles, initialRoleId, systemName, attributes }: Props) {
   const [search, setSearch] = useState('');
-  const [phase, setPhase] = useState<RolePhase>(() => roles.find(role => role.id === initialRoleId)?.phase ?? 'ip');
   const [slot, setSlot] = useState('');
-  const [expanded, setExpanded] = useState<string[]>(initialRoleId ? [initialRoleId] : []);
   const eligible = useMemo(() => eligiblePlayerRoles(roles, player.positionRatings), [roles, player.positionRatings]);
-  const phaseRoles = rolesForPhase(eligible, phase);
-  const slots = [...new Set(phaseRoles.flatMap(role => role.positions ?? []))].sort();
-  const activeSlot = slots.includes(slot) ? slot : '';
-  const rows = rankedRoles(rolesForPhase(phaseRoles, phase, activeSlot), player.roleRatings, search);
+  const slots = [...new Set(eligible.flatMap(role => role.phase ? role.positions ?? [] : []))].sort();
+  const columns = phaseRatingColumns(eligible, player.roleRatings, search, slot);
+  const initialPhase = eligible.find(role => role.id === initialRoleId)?.phase;
   const labels = new Map(attributes.map(attribute => [attribute.key, attribute.label]));
   function tier(label: string, keys: string[]) {
     return <div className="phase-role-tier">
@@ -77,36 +74,40 @@ function PhaseRoleRatings({ player, roles, initialRoleId, systemName, attributes
       <p className="role-model-note"><strong>{systemName}</strong> · Attribute fit out of 100. Position familiarity is separate.</p>
       {player.systemId === fm27HybridSystemId && <p className="role-model-note">This hybrid uses FM24 match-test evidence and FM27 role highlights.</p>}
       <div className="role-search">
-        <fieldset className="role-phase-switch" aria-label="Possession phase">
-          {(['ip', 'oop'] as const).map(value => (
-            <Button key={value} size="sm" variant={phase === value ? 'default' : 'outline'} aria-pressed={phase === value} onClick={() => setPhase(value)}>{phaseLabel[value]}</Button>
-          ))}
-        </fieldset>
-        <select className="role-slot-select" aria-label="Filter role position" value={activeSlot} onChange={event => setSlot(event.target.value)}>
+        <Input type="search" aria-label="Search role ratings" placeholder="Search roles in both phases…" value={search} onChange={event => setSearch(event.target.value)} />
+        <select className="role-slot-select" aria-label="Filter role position" value={slot} onChange={event => setSlot(event.target.value)}>
           <option value="">All positions</option>
           {slots.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
-        <Input aria-label="Search role ratings" placeholder="Search FM27 roles…" value={search} onChange={event => setSearch(event.target.value)} />
       </div>
-      <p className="role-count" aria-live="polite">{rows.length} of {phaseRoles.length} {phaseLabel[phase]} profiles</p>
-      <Accordion multiple value={expanded} onValueChange={setExpanded}>
-        {rows.map(({ role, rating }) => (
-          <AccordionItem key={role.id} value={role.id} className="role-item">
-            <AccordionTrigger className="role-trigger">
-              <span className="role-name">{role.name}<small>{role.role.toUpperCase()} · {role.positions?.join(' / ')}</small></span>
-              <span className="role-score" aria-label={rating?.score == null ? 'Rating unavailable' : `${formatRoleScore(rating.score)} out of 100`}>{formatRoleScore(rating?.score)}</span>
-            </AccordionTrigger>
-            <AccordionContent>
-              <HybridComponents rating={rating} />
-              <div className="phase-role-tiers">
-                {tier('Key attributes', role.keyAttributes)}
-                {tier('Preferable attributes', role.preferableAttributes)}
-              </div>
-            </AccordionContent>
-          </AccordionItem>
+      <div className="player-role-columns">
+        {columns.map(({ phase, label, total, rows }) => (
+          <section className="player-role-phase" key={phase} aria-label={label}>
+            <header className="role-phase-heading">
+              <h3>{label}</h3>
+              <span className="role-count" aria-live="polite">{rows.length === total ? `${total} roles` : `${rows.length} of ${total}`}</span>
+            </header>
+            <Accordion multiple defaultValue={phase === initialPhase ? [initialRoleId] : []}>
+              {rows.map(({ role, rating }) => (
+                <AccordionItem key={role.id} value={role.id} className="role-item">
+                  <AccordionTrigger className="role-trigger" title={roleLabel(role)}>
+                    <span className="role-name">{role.name}<small>{role.role.toUpperCase()} · {role.positions?.join(' / ')}</small></span>
+                    <span className="role-score" aria-label={rating?.score == null ? 'Rating unavailable' : `${formatRoleScore(rating.score)} out of 100`}>{formatRoleScore(rating?.score)}</span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <HybridComponents rating={rating} />
+                    <div className="phase-role-tiers">
+                      {tier('Key attributes', role.keyAttributes)}
+                      {tier('Preferable attributes', role.preferableAttributes)}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+            {!rows.length && <p className="role-phase-empty">{total ? 'No matching roles.' : 'No roles for this phase.'}</p>}
+          </section>
         ))}
-      </Accordion>
-      {!rows.length && <p className="role-model-note">No roles match these filters.</p>}
+      </div>
       <p className="role-model-note">Highlights are from FM27. These scores are SaveLens estimates, not in-game stars.</p>
     </section>
   );

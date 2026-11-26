@@ -80,7 +80,7 @@ export function RoleFilterDialog({ roles, value, onApply, disabled, label = "Fil
           <div className="role-filter-catalog">
             {sections.map(section => (
               <section className="role-filter-phase" key={section.id} aria-label={section.label}>
-                <h3>{section.label}</h3>
+                <h3 className="role-phase-heading">{section.label}</h3>
                 <div className="role-filter-groups">
                   {section.groups.map(group => {
                     const visible = selectedOnly ? group.roles.filter(role => Object.hasOwn(draft.minimums, role.id)) : group.roles;

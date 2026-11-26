@@ -197,8 +197,19 @@
 .player-window-resize svg { transform: rotate(-45deg); pointer-events: none; }
 .player-window-resize:is(:hover, :focus-visible) { color: var(--primary); background: var(--accent); }
 .player-window-resize:focus-visible { outline: 1px solid var(--primary); outline-offset: -1px; }
+.player-role-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 5px; border: 1px solid var(--border); }
+.player-role-phase { min-width: 0; }
+.player-role-phase + .player-role-phase { border-inline-start: 1px solid var(--border); }
+.player-role-phase .role-phase-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 1px 6px; position: sticky; top: 0; z-index: 1; padding: 4px 6px; }
+.player-role-phase .role-count { margin: 0; font-weight: 500; white-space: nowrap; }
+.player-role-phase .role-name { font-size: 12px; }
+.role-phase-empty { padding: 5px 6px; color: var(--muted-foreground); font-size: 12px; }
 @container player-details (max-width: 430px) {
   .player-window .attribute-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container player-details (max-width: 400px) {
+  .player-role-columns { grid-template-columns: minmax(0, 1fr); }
+  .player-role-phase + .player-role-phase { border-inline-start: 0; border-top: 1px solid var(--border); }
 }
 
 .settings-dialog, .rating-settings-dialog, .weight-group { background: var(--popover); }
@@ -330,7 +341,7 @@
 }
 .role-filter-phase { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .role-filter-phase + .role-filter-phase { border-left: 1px solid var(--border); }
-.role-filter-phase h3 {
+.role-phase-heading {
   flex: none;
   padding: 5px 10px;
   background: var(--accent);

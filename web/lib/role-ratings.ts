@@ -89,6 +89,14 @@ export function rolesForPhase(roles: RoleDefinition[], phase: RolePhase, positio
   return roles.filter(role => role.phase === phase && (!position || role.positions?.includes(position)));
 }
 
+export function phaseRatingColumns(roles: RoleDefinition[], ratings: RoleRating[], search: string, position: string) {
+  return (['ip', 'oop'] as const).map(phase => {
+    const all = rolesForPhase(roles, phase);
+    const matchingPosition = position ? rolesForPhase(all, phase, position) : all;
+    return { phase, label: phaseLabel[phase], total: all.length, rows: rankedRoles(matchingPosition, ratings, search) };
+  });
+}
+
 export function groupedRoles(roles: RoleDefinition[], ratings: RoleRating[], search: string) {
   const groups = new Map<string, Map<string, RoleFamily>>();
   for (const row of rankedRoles(roles, ratings, '')) {

@@ -987,11 +987,6 @@ h2 {
   flex: 1 1 110px;
   padding: 2px 6px;
 }
-.role-phase-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
 .role-search :is(input, select, button) {
   height: 26px;
   font-size: 12px;

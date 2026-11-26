@@ -2,12 +2,26 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { formatBestRole, roleLabel, rolesForPhase } from '../../web/lib/role-ratings.ts';
+import { formatBestRole, phaseRatingColumns, roleLabel, rolesForPhase } from '../../web/lib/role-ratings.ts';
 import { readRoleFilter, reconcileRoleFilter, replaceRoleFilter, roleFilterSections } from '../../web/lib/role-filter.ts';
 import { editRole, fm27SystemId, ratingModelNote, ratingSystemLabel } from '../../web/lib/rating-systems.ts';
 import type { RoleDefinition } from '../../web/lib/scout-api.ts';
 
 const { roles } = JSON.parse(readFileSync(new URL('../../native/roles_fm27.json', import.meta.url), 'utf8')) as { roles: RoleDefinition[] };
+
+test('player role columns apply the same filters while ranking each phase separately', () => {
+  const profiles = roles.filter(role => ['cfd-ip', 'chf-ip', 'tf-ip', 'cfd-oop', 'ocf-oop', 'dlp-ip', 'pdm-oop'].includes(role.id));
+  const ratings = Object.entries({ 'cfd-ip': 80, 'chf-ip': 90, 'cfd-oop': 82, 'ocf-oop': 98, 'dlp-ip': 99, 'pdm-oop': 100 })
+    .map(([roleId, score]) => ({ roleId, score, missingAttributes: [] }));
+  const columns = phaseRatingColumns(profiles, ratings, 'forward', 'ST');
+  assert.deepEqual(columns.map(column => column.label), ['In Possession', 'Out of Possession']);
+  assert.deepEqual(columns.map(column => column.total), [4, 3]);
+  assert.deepEqual(columns.map(column => column.rows.map(({ role }) => role.id)), [
+    ['chf-ip', 'cfd-ip', 'tf-ip'], ['ocf-oop', 'cfd-oop'],
+  ]);
+  assert.deepEqual(phaseRatingColumns(profiles, ratings, 'channel', 'ST').map(column => column.rows.length), [1, 0]);
+  assert.deepEqual(phaseRatingColumns(profiles, ratings, '', 'DM').map(column => column.rows.map(({ role }) => role.id)), [['dlp-ip'], ['pdm-oop']]);
+});
 
 test('the role picker lists both phases in goalkeeper-to-striker order and includes every role', () => {
   const sections = roleFilterSections(roles, '');
