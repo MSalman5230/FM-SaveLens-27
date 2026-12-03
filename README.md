@@ -1,46 +1,105 @@
-# FM SaveLens 27
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="112" height="112" alt="FM SaveLens 27 icon: a mint scouting lens around a football, with a bold 27">
+</p>
 
-A local, read-only Football Manager 27 save reader. Use it to search and filter players, inspect CA/PA, attributes, positions, reputations, and player values, and compare role fit. The app reads your original save and keeps its search index on your computer.
+<h1 align="center">FM SaveLens 27</h1>
 
-## Run on Windows
+<p align="center">
+  <b>Scout every player in your Football Manager 27 save, on your own computer.</b><br>
+  Read-only · Runs locally · Desktop app or browser
+</p>
 
-Double-click `Start-FM-SaveLens-27.cmd` for browser mode. It starts a local service at http://127.0.0.1:4247. Choose a save and click **Read save**. Use `Stop-FM-SaveLens-27.cmd` to stop the service.
+FM SaveLens 27 reads your FM27 save file and turns it into a searchable player database. Filter players by ability, attributes, position, value and wage, open a full profile, and see how well each player fits every FM27 role. Your save is only read, never changed, and the search index stays on your computer.
 
-Both the desktop and browser app wait for **Read save** before opening any save, even if its player index is already cached.
+## Features
 
-The default save folder is the Windows Documents folder under `Sports Interactive\Football Manager 27\games`. Change it in **Settings** if your game saves elsewhere. SaveLens 27 keeps its cache and settings separate from SaveLens 24.
+- **Search and filter players** by name, club, nationality, position, age, current and potential ability (CA/PA), attributes, reputation, asking price, market value and weekly wage.
+- **Player profiles** show CA/PA, position familiarity and full attribute sheets. A **Scouting details** tab adds height, match sharpness, condition, jadedness, morale and international statistics.
+- **FM27 role ratings** cover 79 roles from FM27 Role Highlights (40 in possession, 39 out of possession) across 119 role and position combinations.
+- **FM-Arena Hybrid Rating** is an optional preset that combines FM24 match-test evidence with the FM27 role highlights.
+- **Only verified data** is shown. Scouting values appear only where the record layout has been checked, and nothing is estimated from CA or PA.
+- **Two ways to run it**: a Tauri desktop app, or a local web app in your browser.
 
-If the browser-mode executable hasn't been built, run these commands from this directory with Node.js 24.14+, Rust (see `rust-toolchain.toml`), and the Windows MSVC build tools installed:
+## Quick start (Windows)
+
+1. Double-click `Start-FM-SaveLens-27.cmd`. It starts a local service and opens **http://127.0.0.1:4247** in your browser.
+2. Choose a save and click **Read save**.
+3. When you're finished, run `Stop-FM-SaveLens-27.cmd` to stop the service.
+
+SaveLens looks for saves in `Documents\Sports Interactive\Football Manager 27\games`. If your saves are somewhere else, change the folder in **Settings**.
+
+> [!NOTE]
+> The app never opens a save until you click **Read save**, even when that save's player index is already cached. SaveLens 27 keeps its cache and settings separate from FM SaveLens 24.
+
+## Build from source
+
+You need **Node.js 24.14+**, **Rust** (the version is pinned in `rust-toolchain.toml`) and, on Windows, the **MSVC build tools**.
 
 ```powershell
 npm ci
 npm --prefix web ci
-npm run build
+npm run build                 # builds the web interface and the Rust service
 .\Start-FM-SaveLens-27.cmd
 ```
 
-For the desktop build, install the Tauri platform prerequisites and run `npm run build:desktop`. On Windows, `npm run tauri -- build --no-bundle` builds the standalone desktop executable without an installer. The Rust service and front end also build on Linux and macOS with their corresponding toolchains.
+To build the desktop app, first install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/):
+
+| Build | Command |
+| --- | --- |
+| Desktop app with installer | `npm run build:desktop` |
+| Standalone Windows `.exe`, no installer | `npm run tauri -- build --no-bundle` |
+
+The Rust service and the web interface also build on Linux and macOS with their usual toolchains.
 
 ## Compatibility
 
-- Verified with `fmlens27-test-save.fm` from FM27 27.1.1, which uses internal format **27.0.0+0**. FM24 saves and unknown internal formats are rejected with an explicit error.
-- **Asking Price** and **Market Value** show the stored FM27 valuation. The numbers match the FMRTE exports without currency conversion, so no currency symbol is assumed.
-- **Weekly Wage** shows base contract pay and can be added as a sortable column or used as a maximum-wage filter. Missing wages are excluded when the cap is active. Click **Read save** again to refresh imports made before wage support.
-- **Scouting details** shows height, match sharpness, condition, jadedness, morale, and international statistics when the record layout can be verified. No values are estimated from CA or PA.
-- Role ratings default to **FM27 Role Highlights**, with 40 In Possession and 39 Out of Possession profiles. Open a player's **Role ratings** tab to see both highlight tiers. The FM24 models remain available as legacy choices in **Rating systems**. See the [full FM27 role catalog](docs/FM27_ROLE_RATINGS.md).
-- **FM-Arena Hybrid Rating (FM27)** is an optional preset that combines the existing FM24 match-test evidence with the FM27 role highlights. See the [hybrid scoring method](docs/FM_ARENA_HYBRID.md).
+| Area | Details |
+| --- | --- |
+| Game version | Verified with FM27 27.1.1, which uses internal save format **27.0.0+0**. |
+| Other saves | FM24 saves and unknown formats are rejected with a clear error message. |
+| Asking price and market value | Shows the valuation stored in the save. Values match FMRTE exports without currency conversion, so no currency symbol is assumed. |
+| Weekly wage | Shows base contract pay. Add it as a sortable column or use it as a maximum-wage filter. Players without a wage are excluded while the cap is on. Click **Read save** again to refresh saves imported before wage support was added. |
+| Role ratings | FM27 Role Highlights are the default. The older FM24 models remain available as legacy choices in **Rating systems**. |
 
-## Verify
+## How it works
+
+```mermaid
+flowchart LR
+    A[FM27 save file] -->|read-only| B[Rust parser]
+    B --> C[(Local player index)]
+    C --> D[Local Rust service]
+    D --> E[React interface<br>desktop app or browser]
+```
+
+| Part | Technology |
+| --- | --- |
+| Save parsing and local service | Rust |
+| Interface | React 19, Tailwind CSS 4, shadcn/ui, Vite |
+| Desktop app | Tauri 2 |
+| Releases | release-please |
+
+## Testing
 
 ```powershell
 npm run build:web
-npm test
-npm run test:web
+npm test                      # Rust backend tests
+npm run test:web              # front-end tests
 $env:FM_SAVELENS_27_FIXTURE_DIR = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Sports Interactive\Football Manager 27\games'
 npm run build
-npm run test:reference
+npm run test:reference        # checks against a real FM27 save
 ```
 
-The real-save tests read only the file named `fmlens27-test-save.fm` and are skipped if it isn't available. The application does not read the `players-crosscheck` folder. Those exports are test evidence only.
+The real-save tests read only a file named `fmlens27-test-save.fm` and are skipped if it isn't there. The `players-crosscheck` exports are test evidence only; the app never reads that folder.
 
-See [format notes](docs/FORMAT.md) and [validation results](docs/VALIDATION.md). The desktop and web interfaces were ported from [FM SaveLens 24](https://github.com/MSalman5230/FM-SaveLens-24). Not affiliated with Sports Interactive or SEGA.
+## Documentation
+
+- [Save format notes](docs/FORMAT.md): how the FM27 save is read
+- [Validation results](docs/VALIDATION.md): how the parsed data was checked
+- [FM27 role catalog](docs/FM27_ROLE_RATINGS.md): every FM27 role highlight
+- [FM-Arena Hybrid Rating](docs/FM_ARENA_HYBRID.md): how the hybrid score is calculated
+- [Custom rating systems](docs/RATING_SYSTEMS.md): weighted rating presets
+- [Position filters](docs/POSITION_FILTERS.md): how position filtering works
+
+## Credits
+
+The desktop and web interfaces were ported from [FM SaveLens 24](https://github.com/MSalman5230/FM-SaveLens-24). Not affiliated with Sports Interactive or SEGA.
